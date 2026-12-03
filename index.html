@@ -219,8 +219,248 @@
   .slip th{background:#fbeaea;color:#b33;font-weight:600;width:22%;white-space:nowrap;}
   .slip .amt{text-align:right;font-size:16px;font-weight:700;}
   .slip .stamp{display:inline-block;width:64px;height:64px;border:1px solid #b33;margin-left:6px;vertical-align:top;text-align:center;font-size:11px;color:#b33;}
+  /* ---- v1.25：かんたん入力（支出・収入・振替）。こだわり入力のときだけ借方・貸方の明細を出す ---- */
+  #view-input.simple .dt-only{display:none !important;}
+  #view-input:not(.simple) .sm-only{display:none !important;}
+  .sm-x{display:none !important;}
+  .smtabs{display:flex;border-bottom:1px solid var(--line);margin-top:10px;}
+  .smtabs button{flex:1;padding:10px 0 8px;border:none;border-bottom:3px solid transparent;background:none;font-size:15px;font-weight:700;color:var(--muted);cursor:pointer;}
+  .smtabs button.on[data-k="支出"]{color:var(--red);border-color:var(--red);}
+  .smtabs button.on[data-k="収入"]{color:var(--accent);border-color:var(--accent);}
+  .smtabs button.on[data-k="振替"]{color:var(--accent-2);border-color:var(--accent-2);}
+  .smamt{display:flex;align-items:center;gap:6px;margin-top:12px;}
+  .smamt span{font-size:26px;font-weight:800;color:var(--sub);}
+  .smamt input{font-size:30px;font-weight:800;text-align:right;padding:8px 12px;font-variant-numeric:tabular-nums;}
+  #view-input.k-out .smamt input{color:var(--red);} #view-input.k-in .smamt input{color:var(--accent);} #view-input.k-tr .smamt input{color:var(--accent-2);}
+  .smrow{display:flex;gap:8px;align-items:center;}
+  .smrow select{flex:1;min-width:0;}
+  .smswap{text-align:center;margin-top:6px;}
+  /* ---- v1.25：収支の内訳（円グラフ） ---- */
+  :root{--pc1:#257de0;--pc2:#f47230;--pc3:#00b894;--pc4:#f2a600;--pc5:#ee7fac;--pc6:#008a17;--pc7:#6a4ce2;--pc8:#ec4647;--pc-other:#a3abb6;}
+  .pc-sum{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;gap:4px;text-align:center;margin-top:10px;background:#f6f8fc;border-radius:10px;padding:8px 4px;}
+  .pc-sum .k{font-size:11px;color:var(--sub);} .pc-sum b{font-size:15px;font-variant-numeric:tabular-nums;} .pc-sum i{font-style:normal;color:var(--muted);}
+  .pc-chart{position:relative;display:flex;justify-content:center;margin-top:12px;}
+  .pc-chart svg{display:block;max-width:100%;height:auto;}
+  .pc-chart path{cursor:pointer;transition:opacity .12s;}
+  .pc-chart svg:hover path{opacity:.55;} .pc-chart svg path:hover{opacity:1;}
+  .pc-chart .ctr{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;line-height:1.2;}
+  .pc-chart .ctr span{font-size:11px;color:var(--sub);display:block;} .pc-chart .ctr b{font-size:17px;font-variant-numeric:tabular-nums;}
+  .pc-tip{position:absolute;pointer-events:none;background:#1d2433;color:#fff;font-size:12px;line-height:1.5;padding:6px 9px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:2;}
+  table.pc{width:100%;border-collapse:collapse;font-size:13px;margin-top:12px;font-variant-numeric:tabular-nums;}
+  table.pc td{padding:8px 4px;border-bottom:1px solid var(--line);}
+  table.pc td.n{text-align:right;white-space:nowrap;}
+  table.pc tr.g td{background:#fff4e8;font-weight:700;}
+  table.pc tr.a{cursor:pointer;} table.pc tr.a:hover td{background:var(--accent-weak);}
+  table.pc tr.a td:first-child{padding-left:14px;}
+  .pc-bar{height:4px;border-radius:2px;background:#eef1f5;margin-top:4px;overflow:hidden;} .pc-bar i{display:block;height:100%;border-radius:2px;}
+  /* ---- v1.25：口座の残高管理（マネーフォワードの「口座」のような一覧） ---- */
+  .bal-head{display:none;}
+  .bal-row{display:grid;grid-template-columns:1fr auto;gap:4px 10px;align-items:center;padding:12px 2px;border-bottom:1px solid var(--line);}
+  .bal-row .nm{font-size:15px;background:none;border:none;padding:0;color:var(--accent);font:inherit;font-size:15px;text-align:left;cursor:pointer;text-decoration:none;}
+  .bal-row .nm:hover{text-decoration:underline;}
+  .bal-row .amt{font-size:16px;font-weight:700;white-space:nowrap;text-align:right;}
+  .bal-row .acts{grid-column:1/3;display:flex;gap:6px;flex-wrap:wrap;}
+  .bal-row .acts .btn{padding:5px 10px;font-size:12px;}
+  .bal-row .adj{grid-column:1/3;display:flex;gap:6px;align-items:center;background:#f6f8fc;border-radius:8px;padding:8px;}
+  .bal-row .adj input{flex:1;min-width:0;}
+  @media (min-width:760px){
+    .bal-head{display:grid;grid-template-columns:1fr 150px 230px;gap:10px;font-size:12px;font-weight:700;color:var(--sub);background:#f6f8fc;padding:8px 6px;margin-top:10px;border-radius:8px 8px 0 0;}
+    .bal-head span:nth-child(2){text-align:right;} .bal-head span:nth-child(3){text-align:center;}
+    .bal-row{grid-template-columns:1fr 150px 230px;padding:12px 6px;}
+    .bal-row .acts{grid-column:auto;justify-content:center;flex-wrap:nowrap;}
+    .bal-row .adj{grid-column:1/4;}
+  }
+  /* ---- v1.25：資産の分析（資産内訳・資産推移・負債・バランスシート） ---- */
+  .astabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--line);margin-top:6px;}
+  .astabs button{flex:1 0 auto;padding:10px 10px 8px;border:none;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:700;color:var(--muted);cursor:pointer;white-space:nowrap;}
+  .astabs button.on{color:var(--accent);border-color:var(--accent);}
+  .as-total{background:#f6f8fc;border-radius:10px;padding:10px 12px;margin-top:12px;font-size:15px;font-weight:700;}
+  .as-total.ok{background:#e9f6ee;} .as-total.ng{background:#fdecec;}
+  .as-grid{display:grid;grid-template-columns:1fr;gap:12px;align-items:center;}
+  @media (min-width:760px){ .as-grid{grid-template-columns:260px 1fr;} }
+  details.as-grp{border-bottom:1px solid var(--line);}
+  details.as-grp>summary{display:grid;grid-template-columns:1fr auto 64px;gap:8px;padding:10px 2px;color:var(--ink);font-size:14px;margin:0;list-style:none;}
+  details.as-grp>summary::-webkit-details-marker{display:none;}
+  details.as-grp>summary::before{content:'▸';color:var(--muted);margin-right:4px;position:absolute;}
+  details.as-grp[open]>summary::before{content:'▾';}
+  details.as-grp>summary>span:first-child{padding-left:14px;}
+  details.as-grp .n,.as-acc .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .as-acc{display:grid;grid-template-columns:1fr auto 64px;gap:8px;padding:7px 2px 7px 30px;font-size:13px;border-top:1px dashed var(--line);}
+  .as-acc button{background:none;border:none;padding:0;color:var(--accent);font:inherit;text-align:left;cursor:pointer;}
+  .stk{position:relative;margin-top:8px;}
+  .stk svg{display:block;width:100%;height:auto;touch-action:pan-y;}
+  .stk .tip{position:absolute;top:4px;pointer-events:none;background:#1d2433;color:#fff;font-size:11px;line-height:1.55;padding:6px 9px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:2;}
+  .as-band{border-radius:8px;padding:8px 12px;margin-top:14px;font-weight:700;font-size:15px;}
+  .as-band.a{background:#a5d98b;} .as-band.l{background:#f6b8b1;} .as-band.n{background:#fde68a;}
+  .as-sec{margin-top:18px;border-top:2px solid var(--accent);padding-top:10px;}
+  .as-sec h3{font-size:15px;margin:0 0 4px;} .as-sec .tot{font-weight:700;margin-bottom:6px;}
+  table.dt{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums;}
+  table.dt th{background:#f6f7f9;font-size:11px;color:var(--sub);padding:7px 6px;text-align:left;white-space:nowrap;}
+  table.dt td{padding:8px 6px;border-bottom:1px solid var(--line);}
+  table.dt td.n,table.dt th.n{text-align:right;white-space:nowrap;}
+  table.dt td.c,table.dt th.c{text-align:center;white-space:nowrap;}
+  table.dt .btn{padding:4px 9px;font-size:12px;}
+  table.dt.fx{table-layout:fixed;} table.dt.fx td:first-child{overflow:hidden;text-overflow:ellipsis;}
+  @media (max-width:520px){ table.dt .mo{display:none;} }
+  .pie-lab{font-size:11px;font-weight:700;fill:#fff;paint-order:stroke;stroke:rgba(0,0,0,.25);stroke-width:2px;pointer-events:none;}
+  .lg-btn{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line);background:#fff;border-radius:99px;padding:3px 9px;font-size:12px;color:var(--ink);cursor:pointer;}
+  .lg-btn.off{opacity:.45;text-decoration:line-through;}
+  .pc-split{display:flex;flex-direction:column-reverse;gap:4px;}
+  @media (min-width:760px){ .pc-split{display:grid;grid-template-columns:1fr 290px;gap:18px;align-items:start;} .pc-split .pc-chart svg{width:270px;height:270px;} }
+  table.pc thead th{background:#f6f7f9;font-size:11px;color:var(--sub);padding:7px 4px;text-align:left;} table.pc thead th.n{text-align:right;}
+  table.mx{border-collapse:collapse;font-size:12px;margin-top:10px;font-variant-numeric:tabular-nums;min-width:100%;}
+  table.mx th,table.mx td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap;}
+  table.mx th:first-child,table.mx td:first-child{text-align:left;position:sticky;left:0;background:#fff;z-index:1;}
+  table.mx thead th{background:#f6f7f9;color:var(--sub);font-weight:600;}
+  table.mx tr.inc td{background:#e6f1fb;font-weight:700;} table.mx tr.inc td:first-child{background:#e6f1fb;}
+  table.mx tr.exp td{background:#fdebd9;font-weight:700;} table.mx tr.exp td:first-child{background:#fdebd9;}
+  table.mx tr.bal td{background:#fbf6ea;font-weight:700;} table.mx tr.bal td:first-child{background:#fbf6ea;}
+  table.mx td.z{color:#b9bec6;}
+  .mbar{position:relative;margin-top:8px;}
+  .mbar svg{display:block;width:100%;height:auto;touch-action:pan-y;}
+  .mbar .tip{position:absolute;top:4px;pointer-events:none;background:#1d2433;color:#fff;font-size:11px;line-height:1.55;padding:6px 9px;border-radius:6px;white-space:nowrap;font-variant-numeric:tabular-nums;z-index:2;}
+  /* ---- v1.25：入出金（マネーフォワードの入出金のような 月→収支→カレンダー→明細） ---- */
+  .mnav{display:flex;align-items:center;justify-content:center;gap:8px;margin-top:10px;flex-wrap:wrap;}
+  .mnav b{font-size:18px;min-width:130px;text-align:center;}
+  table.msum{width:100%;border-collapse:separate;border-spacing:0;text-align:center;border:1px solid #f0e2c8;border-radius:10px;overflow:hidden;margin-top:10px;}
+  table.msum th{background:#fbf6ea;font-size:11px;color:var(--sub);padding:5px 2px;}
+  table.msum td{padding:7px 2px;} table.msum b{font-variant-numeric:tabular-nums;font-size:14px;} table.msum td.op{color:var(--muted);width:14px;}
+  .cal{display:grid;grid-template-columns:repeat(7,1fr);border-top:1px solid var(--line);border-left:1px solid var(--line);margin-top:10px;font-variant-numeric:tabular-nums;}
+  .cal>div{border-right:1px solid var(--line);border-bottom:1px solid var(--line);min-height:58px;padding:3px 4px;font-size:10px;position:relative;cursor:pointer;background:#fff;}
+  .cal>div.h{min-height:0;text-align:center;font-weight:700;background:#f6f8fc;cursor:default;font-size:11px;padding:4px 0;}
+  .cal>div.out{background:#f3f4f6;color:#b0b6bf;cursor:default;}
+  .cal>div.sel{outline:2px solid var(--accent);outline-offset:-2px;background:var(--accent-weak);}
+  .cal>div.today .d{background:var(--accent);color:#fff;border-radius:99px;padding:0 5px;}
+  .cal .d{font-size:12px;font-weight:700;display:inline-block;}
+  .cal .sun .d,.cal .sun.h{color:var(--red);} .cal .sat .d,.cal .sat.h{color:var(--accent);}
+  .cal .v{display:block;text-align:right;line-height:1.3;}
+  .cal .pen{position:absolute;right:2px;bottom:1px;border:none;background:none;font-size:11px;cursor:pointer;padding:2px;opacity:.6;}
+  .cal .pen:hover{opacity:1;}
+  .cal .short{display:none;}
+  @media (max-width:520px){ .cal .full{display:none;} .cal .short{display:inline;} .cal>div{min-height:52px;padding:2px;} }
+  .etbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px;}
+  .etbl th{font-size:11px;color:var(--sub);background:#fbf6ea;padding:7px 4px;text-align:left;white-space:nowrap;}
+  .etbl th.sortable{cursor:pointer;} .etbl th.sortable::after{content:' ⇅';color:var(--muted);}
+  .etbl td{padding:8px 4px;border-bottom:1px solid var(--line);vertical-align:middle;}
+  .etbl td.amt{text-align:right;white-space:nowrap;font-weight:700;font-variant-numeric:tabular-nums;}
+  .etbl tr.ent-row{cursor:pointer;} .etbl tr.ent-row:hover td{background:#f8fafd;}
+  .etbl tr.tr td{color:#9aa1ab;}
+  .etbl td.dt{white-space:nowrap;}
+  .etbl select.ecat{width:auto;max-width:150px;padding:4px 6px;font-size:12px;border-radius:6px;}
+  .etbl .ebtn{border:none;background:none;cursor:pointer;font-size:14px;padding:2px 4px;opacity:.7;} .etbl .ebtn:hover{opacity:1;}
+  .etbl .m-sub{display:none;font-size:11px;color:var(--sub);margin-top:2px;}
+  @media (max-width:640px){
+    .etbl .c-acc,.etbl .c-cat,.etbl .c-act{display:none;}
+    .etbl .m-sub{display:block;}
+  }
+  /* ---- v1.25：ホーム（マネーフォワードのアプリのホームと融合） ---- */
+  .hm-head{display:flex;justify-content:space-between;align-items:center;}
+  .hm-head .t{font-size:13px;font-weight:700;color:var(--ink);} .hm-head .p{font-size:11px;color:var(--sub);margin-left:6px;font-weight:400;}
+  .eye{border:none;background:none;font-size:16px;cursor:pointer;padding:2px 4px;color:var(--sub);}
+  .hm-big{font-size:30px;font-weight:800;text-align:right;font-variant-numeric:tabular-nums;margin-top:6px;}
+  .hm-sub{text-align:right;font-size:12px;color:var(--sub);}
+  .hm-kb{display:flex;align-items:center;gap:14px;margin-top:8px;}
+  .hm-kb .rows{flex:1;min-width:0;} .hm-kb .rows div{display:flex;justify-content:space-between;align-items:baseline;padding:3px 0;font-size:13px;color:var(--sub);}
+  .hm-kb .rows b{font-size:19px;font-variant-numeric:tabular-nums;}
+  button.hm-card{display:block;width:calc(100% - 32px);text-align:left;border:none;font:inherit;color:inherit;cursor:pointer;}
+  .sc-row{display:flex;gap:12px;overflow-x:auto;padding:4px 2px 6px;scrollbar-width:none;} .sc-row::-webkit-scrollbar{display:none;}
+  .sc{flex:0 0 64px;display:flex;flex-direction:column;align-items:center;gap:4px;border:none;background:none;cursor:pointer;font:inherit;color:var(--ink);font-size:11px;line-height:1.3;text-align:center;}
+  .sc i{font-style:normal;display:grid;place-items:center;width:48px;height:48px;border-radius:99px;background:var(--accent-weak);font-size:22px;}
+  .fd-date{font-size:13px;font-weight:700;color:var(--sub);margin:14px 2px 6px;}
+  .fd{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;cursor:pointer;width:100%;text-align:left;font:inherit;color:inherit;}
+  .fd:hover{background:#f8fafd;}
+  .fd .ic{flex:0 0 34px;height:34px;border-radius:99px;display:grid;place-items:center;font-size:17px;background:#e5efff;}
+  .fd .ic.r{background:#fff1e0;} .fd .ic.g{background:#e7f6ef;} .fd .ic.c{background:#fde8e8;}
+  .fd .bd{flex:1;min-width:0;} .fd .tt{font-weight:700;font-size:13px;} .fd .ds{font-size:12px;color:var(--sub);margin-top:1px;line-height:1.5;}
+  .fd .am{text-align:right;font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:4px;} .fd .am small{font-size:11px;color:var(--sub);font-weight:400;margin-right:6px;}
+  .fd .am2{text-align:right;font-size:11px;color:var(--sub);}
+  /* ---- v1.25：スマホの入出金（一覧・カレンダー・月のリスト・検索） ---- */
+  #lsMobile{display:none;}
+  #view-lists.mob #lsMobile{display:block;}
+  #view-lists.mob>strong,#view-lists.mob #lsMonth,#view-lists.mob #lsQ,#view-lists.mob #lsEntryOpts,#view-lists.mob #lsCount,#view-lists.mob #lsBody,#view-lists.mob #lsMore{display:none !important;}
+  .mh{display:flex;align-items:center;gap:8px;margin:2px 0 6px;}
+  .mh .ttl{flex:1;min-width:0;} .mh .ttl b{font-size:19px;display:block;} .mh .ttl span{font-size:12px;color:var(--sub);}
+  .mh .ib{border:none;background:none;font-size:20px;cursor:pointer;padding:6px;border-radius:10px;color:var(--ink);}
+  .mh .ib:hover{background:var(--accent-weak);}
+  .mtabs{display:flex;border-bottom:1px solid var(--line);margin:0 -4px;}
+  .mtabs button{flex:1;border:none;background:none;padding:10px 0 8px;font-size:13px;color:var(--muted);border-bottom:3px solid transparent;cursor:pointer;}
+  .mtabs button.on{color:var(--warm,#f7a541);color:#e07b00;border-color:#e07b00;font-weight:700;}
+  .mtabs button:disabled{opacity:.3;cursor:default;}
+  .md{font-size:12px;color:var(--sub);margin:14px 2px 4px;}
+  .mr{display:flex;align-items:center;gap:12px;width:100%;border:none;background:none;padding:9px 2px;font:inherit;color:inherit;text-align:left;cursor:pointer;border-bottom:1px solid #f0f2f5;}
+  .mr .ci{flex:0 0 38px;height:38px;border-radius:99px;display:grid;place-items:center;font-size:18px;color:#fff;}
+  .mr .mm{flex:1;min-width:0;font-size:14px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35;}
+  .mr .mm small{display:block;font-size:11px;color:var(--sub);-webkit-line-clamp:1;}
+  .mr .ma{font-size:15px;font-weight:700;white-space:nowrap;font-variant-numeric:tabular-nums;}
+  .mcal{display:grid;grid-template-columns:repeat(7,1fr);margin-top:6px;font-variant-numeric:tabular-nums;touch-action:pan-y;}
+  .mcal>div{text-align:center;min-height:52px;padding:6px 0 2px;border-bottom:1px solid var(--line);font-size:14px;cursor:pointer;}
+  .mcal>div.h{min-height:0;font-size:12px;color:var(--sub);cursor:default;padding:6px 0;}
+  .mcal>div.e{cursor:default;}
+  .mcal>div.sel{outline:2px solid #e07b00;outline-offset:-2px;font-weight:700;}
+  .mcal>div.today>.n{color:#e07b00;font-weight:800;}
+  .mcal .x{display:block;font-size:10px;color:var(--red);margin-top:2px;}
+  .msearch{display:flex;gap:8px;align-items:center;}
+  .msearch input{flex:1;}
+  /* ---- v1.25：スマホの家計簿（収支の内訳） ---- */
+  #pcMob{display:none;}
+  #view-pie.mob #pcMob{display:block;}
+  #view-pie.mob #pcPieWrap>:not(#pcMob){display:none !important;}
+  .tg{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--sub);margin:0;cursor:pointer;}
+  .tg input{appearance:none;-webkit-appearance:none;width:40px;height:22px;border-radius:99px;background:#d4d9e0;position:relative;cursor:pointer;transition:background .15s;padding:0;border:none;}
+  .tg input::after{content:'';position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:99px;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3);transition:left .15s;}
+  .tg input:checked{background:#e07b00;} .tg input:checked::after{left:20px;}
+  .perbtn{position:relative;border:1.5px solid var(--ink);background:#fff;border-radius:6px;width:34px;height:32px;font-size:13px;font-weight:800;cursor:pointer;color:var(--ink);}
+  .perbtn::before{content:'';position:absolute;left:6px;right:6px;top:-5px;height:5px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);}
+  .perbtn small{position:absolute;right:-8px;top:-10px;font-size:9px;background:#fff;border:1px solid #c5cbd3;border-radius:3px;padding:0 2px;color:#9aa1ab;font-weight:600;}
+  .pmpill{display:flex;justify-content:center;gap:6px;margin:12px 0 6px;}
+  .pmpill button{border:none;background:none;padding:6px 22px;border-radius:99px;font-size:14px;color:var(--sub);cursor:pointer;}
+  .pmpill button.on{background:#1d2433;color:#fff;font-weight:700;}
+  .pm-row{display:flex;align-items:center;gap:12px;width:100%;border:none;background:none;padding:10px 2px;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+  .pm-row .ci{flex:0 0 40px;height:40px;border-radius:99px;display:grid;place-items:center;font-size:19px;color:#fff;}
+  .pm-row .dot{flex:0 0 40px;display:grid;place-items:center;} .pm-row .dot i{width:14px;height:14px;border-radius:99px;display:block;}
+  .pm-row .nm{flex:1;min-width:0;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .pm-row .am{text-align:right;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap;} .pm-row .am small{display:block;font-size:11px;color:var(--sub);font-weight:400;}
+  .pm-row.sub{padding:7px 2px;} .pm-row.sub .nm{font-size:14px;} .pm-row.sub .am{font-size:14px;font-weight:600;}
+  /* ---- v1.25：スマホの口座（マネーフォワードのアプリのような色付きカード） ---- */
+  .acard-grp{display:flex;justify-content:space-between;align-items:baseline;margin:18px 2px 8px;}
+  .acard-grp b{font-size:16px;} .acard-grp span{font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums;}
+  .acc-row.acard{display:block;border:none;border-radius:6px;padding:12px 14px 10px;margin-top:8px;color:#fff;background:var(--ac,#4a8fe0);box-shadow:0 1px 2px rgba(0,0,0,.12);}
+  .acard .an{font-size:15px;line-height:1.3;} .acard .an button.nm{color:#fff;font-size:15px;text-decoration:none;}
+  .acard .as{font-size:11px;opacity:.85;margin-top:2px;}
+  .acard .aa{font-size:30px;font-weight:700;text-align:right;font-variant-numeric:tabular-nums;line-height:1.2;margin-top:4px;}
+  .acard .acts{display:flex;justify-content:flex-end;gap:6px;margin-top:6px;}
+  .acard .acts .btn{background:rgba(255,255,255,.22);border:1px solid rgba(255,255,255,.45);color:#fff;box-shadow:none;padding:4px 10px;font-size:12px;}
+  .acard .adj{margin-top:8px;background:rgba(255,255,255,.95);color:var(--ink);border-radius:6px;padding:8px;display:flex;gap:6px;align-items:center;}
+  .acard .pill{background:rgba(255,255,255,.25);color:#fff;}
+  @media (max-width:640px){ #view-accounts:not(.hidden){display:flex;flex-direction:column;} #view-accounts>.card:has(#histTotal){order:5;} #view-accounts>*{flex:0 0 auto;} }
+  /* ---- v1.25：スマホの資産（推移・内訳） ---- */
+  #asMob{display:none;}
+  #view-assets.mob #asMob{display:block;} #view-assets.mob #asBody{display:none;}
+  .am-top{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-top:12px;}
+  .am-top select{width:auto;font-size:20px;font-weight:800;border:none;background:none;padding:4px 18px 4px 2px;}
+  .am-top .tot{text-align:right;} .am-top .tot b{font-size:28px;font-variant-numeric:tabular-nums;display:block;}
+  .am-top .tot div{font-size:12px;color:var(--sub);font-variant-numeric:tabular-nums;}
+  .am-ctl{display:flex;gap:10px;align-items:center;margin-top:14px;}
+  .am-ctl .ct{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;}
+  .am-ctl .ct button{border:none;background:#fff;padding:7px 14px;cursor:pointer;color:var(--sub);display:grid;place-items:center;}
+  .am-ctl .ct button+button{border-left:1px solid var(--line);}
+  .am-ctl .ct button.on{background:var(--accent-weak);color:var(--accent);font-weight:700;}
+  .am-ctl select{width:auto;margin-left:auto;font-size:14px;padding:7px 10px;}
+  .am-g{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid var(--line);width:100%;border-left:none;border-right:none;border-top:none;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;}
+  .am-g .nm{flex:1;font-size:16px;} .am-g .v{text-align:right;font-variant-numeric:tabular-nums;} .am-g .v b{font-size:17px;display:block;} .am-g .v div{font-size:12px;color:var(--sub);}
+  /* ---- v1.25：入力画面から割り勘（Walica のような入力） ---- */
+  #view-input.wk>:not(.wk-keep){display:none !important;}
+  #view-input.wk #inModeBtn{display:none;}
+  .iw-tabs{display:flex;border-bottom:1px solid var(--line);margin-top:12px;}
+  .iw-tabs button{flex:1;border:none;background:none;padding:10px 0 8px;font-size:15px;color:var(--sub);border-bottom:3px solid transparent;cursor:pointer;}
+  .iw-tabs button.on{color:#e8725f;border-color:#e8725f;font-weight:700;}
+  .iw-tabs .rec{font-size:10px;background:#fde3df;color:#e8725f;border-radius:99px;padding:2px 7px;margin-right:4px;}
+  .iw-sec{font-weight:700;font-size:14px;margin:16px 0 6px;}
+  .iw-mem{display:flex;align-items:center;gap:10px;margin-top:8px;} .iw-mem span{flex:1;font-size:16px;} .iw-mem input{flex:0 0 52%;}
+  .iw-tot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:18px;font-weight:800;}
+  .btn.iw-go{background:#ec7b68;border-radius:99px;padding:14px;font-size:16px;}
+  .linkbtn{background:none;border:none;color:var(--accent);font-size:12px;padding:4px 0;cursor:pointer;text-decoration:underline;}
 </style>
-
 </head>
 <body>
 <div id="gate" class="card" style="margin-top:40px;">
@@ -236,6 +476,14 @@
 
 <!-- ホーム（今月の残り） -->
 <div id="view-summary">
+  <button type="button" class="card hm-card" id="hmAssets" aria-label="総資産（資産の分析を開く）">
+    <div class="hm-head"><span class="t">総資産</span><span class="eye" id="hmEye" role="button" aria-label="金額を隠す・見せる">👁</span></div>
+    <div class="hm-big" id="hmTotal">－</div><div class="hm-sub" id="hmDiff"></div>
+  </button>
+  <div class="card" id="pcHome">
+    <div class="hm-head"><span class="t">家計簿<span class="p" id="hmKbRange"></span></span><button class="btn small outline" id="pcOpen">内訳を見る ›</button></div>
+    <div id="pcHomeBody" class="sub" style="margin-top:8px;">－</div>
+  </div>
   <div class="card hero">
     <div class="row" style="justify-content:space-between;">
       <span class="sub" id="sumYm">今月</span>
@@ -249,6 +497,21 @@
     </div>
     <div id="sumAlerts"></div>
   </div>
+  <div class="card" style="padding:12px 12px 8px;">
+    <div class="hm-head" style="margin-bottom:6px;"><span class="t">機能</span></div>
+    <div class="sc-row" id="hmShort">
+      <button type="button" class="sc" data-go="input"><i>✏️</i>入力</button>
+      <button type="button" class="sc" data-go="lists"><i>📒</i>入出金</button>
+      <button type="button" class="sc" data-go="pie"><i>🥧</i>収支内訳</button>
+      <button type="button" class="sc" data-go="monthly"><i>📊</i>月次推移</button>
+      <button type="button" class="sc" data-go="assets"><i>🏦</i>資産</button>
+      <button type="button" class="sc" data-go="accounts"><i>💳</i>口座</button>
+      <button type="button" class="sc" data-go="nws"><i>⚖️</i>Needs / Wants</button>
+      <button type="button" class="sc" data-go="wish"><i>🎁</i>ほしいもの</button>
+      <button type="button" class="sc" data-go="tax"><i>🧾</i>税金</button>
+      <button type="button" class="sc" data-go="warikan"><i>👥</i>割り勘</button>
+    </div>
+  </div>
   <div class="card hidden" id="wishHome">
     <div class="row" style="justify-content:space-between;"><div class="sec" style="margin:0;">ほしいもの 1位</div><button class="btn small outline" id="wishOpen">リストを見る ›</button></div>
     <div id="wishHomeBody" style="margin-top:8px;"></div>
@@ -256,6 +519,10 @@
   <div class="card" id="nwsHome">
     <div class="row" style="justify-content:space-between;"><div class="sec" style="margin:0;">今月の Needs / Wants / Savings</div><button class="btn small outline" id="nwsOpen">振り返る ›</button></div>
     <div id="nwsHomeBody" class="sub" style="margin-top:8px;">－</div>
+  </div>
+  <div class="card" id="hmFeedCard">
+    <div class="hm-head"><span class="t">お知らせ</span><span class="sub">最近の入出金から</span></div>
+    <div id="hmFeed" class="sub" style="margin-top:4px;">－</div>
   </div>
   <div class="card">
     <div class="sec">今月の予算の元</div>
@@ -283,6 +550,40 @@
   </div>
 </div>
 
+<!-- 資産の分析（v1.25） -->
+<div id="view-assets" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;"><strong>資産の分析</strong><button class="btn small outline" id="asBack">← 口座</button></div>
+    <div class="astabs" id="asTabs"><button type="button" data-t="mix" class="on">資産内訳</button><button type="button" data-t="trend">資産推移</button><button type="button" data-t="liab">負債</button><button type="button" data-t="bs">バランスシート</button></div>
+    <div id="asMob"></div>
+    <div id="asBody" style="margin-top:6px;"><div class="sub">読み込み中…</div></div>
+    <div id="asErr" class="err"></div>
+  </div>
+</div>
+
+<!-- 収支の内訳（v1.25） -->
+<div id="view-pie" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;"><strong>収支の内訳</strong><button class="btn small outline" id="pcBack">← ホーム</button></div>
+    <div class="astabs" id="pcMode"><button type="button" data-m="pie" class="on">内訳（円グラフ）</button><button type="button" data-m="monthly">月次推移</button></div>
+    <div id="pcMonthly" class="hidden"></div>
+    <div id="pcPieWrap">
+    <div id="pcMob"></div>
+    <div class="seg" id="pcPer"><button type="button" data-p="month" class="on">月</button><button type="button" data-p="year">年</button></div>
+    <div class="row" style="justify-content:center;gap:16px;margin-top:10px;">
+      <button class="btn small outline" id="pcPrev">‹ 前</button><b id="pcYm" style="min-width:100px;text-align:center;">－</b><button class="btn small outline" id="pcNext">次 ›</button>
+    </div>
+    <div id="pcSum"></div>
+    <div class="smtabs" id="pcSide" style="margin-top:14px;"><button type="button" data-s="out" class="on" data-k="支出">支出</button><button type="button" data-s="in" data-k="収入">収入</button></div>
+    <div class="seg" id="pcBy"></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px;gap:8px;"><div class="as-total" id="pcTotal" style="margin:0;flex:1;">合計：－</div><button type="button" class="btn" id="pcInput">✏️ 手入力</button></div>
+    <div class="pc-split"><div id="pcTable"></div><div><div class="pc-chart" id="pcChart"></div><div id="pcNote" class="sub" style="margin-top:8px;line-height:1.7;"></div></div></div>
+    <div class="note" style="line-height:1.7;">科目の行をタップすると、その期間の伝票を一覧で見られます。固定費・変動費は科目の「種別」（伝票で種別を個別に選んだときはそちら）、家計・事業用は科目の事業区分か明細の区分で分けています。返金（費用の科目が貸方）は差し引いています。</div>
+    </div>
+    <div id="pcErr" class="err"></div>
+  </div>
+</div>
+
 <!-- Needs / Wants / Savings（v1.18） -->
 <div id="view-nws" class="hidden">
   <div class="card">
@@ -304,6 +605,8 @@
     <div class="row" style="justify-content:space-between;"><strong>ほしいものリスト</strong><button class="btn small outline" id="wsBack">← 戻る</button></div>
     <div class="sub" style="margin-top:6px;line-height:1.7;">上から順に買いたいものを並べます。<b>自由費残高（繰越込）</b>が、上から順に買っていった合計に届いたものに「買える」と出ます。1位が買えるようになると、ホームに「購入できます！」と出ます。</div>
     <div id="wsFree" class="formula"></div>
+    <div class="row" style="justify-content:space-between;margin-top:10px;gap:8px;flex-wrap:wrap;"><span class="sub">並べ方</span><div class="seg" id="wsSort" style="margin:0;flex:1;"><button type="button" data-ws="rank">優先順</button><button type="button" data-ws="asc">価格の安い順</button><button type="button" data-ws="desc">価格の高い順</button></div></div>
+    <div id="wsSortNote" class="note hidden" style="margin-top:4px;"></div>
     <div id="wsList" style="margin-top:6px;"></div>
     <div id="wsErr" class="err"></div>
   </div>
@@ -331,6 +634,7 @@
       <div class="stat" style="grid-column:1/3;"><div class="k">うち投資（投資フラグの付いた資産）</div><div class="v" id="acInvest">－</div></div>
     </div>
     <div class="note" id="acAsOf"></div>
+    <button class="btn outline" id="asOpen" style="width:100%;margin-top:10px;">📊 資産の分析（内訳・推移・負債・バランスシート）›</button>
   </div>
   <div class="card">
     <div class="sec">資産・負債の推移</div>
@@ -338,7 +642,9 @@
     <div id="histTotal" class="sub" style="margin-top:8px;">－</div>
   </div>
   <div class="card">
-    <div class="row" style="justify-content:space-between;"><div class="sec">口座</div><button class="btn small" id="acNew">＋ 科目を追加</button></div>
+    <div class="row" style="justify-content:space-between;"><div class="sec">口座の残高</div><button class="btn small" id="acNew">＋ 口座を追加</button></div>
+    <div class="sub" style="line-height:1.7;">通帳・アプリの残高とずれていたら「残高修正」で実際の額を入れます（差額は「残高調整」の伝票になり、家計の数字は変わりません）。名前をタップすると、入出金の履歴と推移が見られます。</div>
+    <div class="bal-head"><span>登録名</span><span>残高</span><span>操作</span></div>
     <div id="acList"></div>
   </div>
   <div class="card">
@@ -351,20 +657,38 @@
     <div id="acExpBars"></div>
   </div>
   <div class="card">
-    <details><summary>収入・支出の科目</summary><div id="acPL"></div></details>
+    <div class="row" style="justify-content:space-between;"><div class="sec" style="margin:0;">収入・支出の科目</div><button class="btn small" id="acNewPL">＋ 科目を追加</button></div>
+    <div class="sub" style="margin-top:4px;">食費・家賃などの支出や、給与などの収入の分け方です（右の金額は今月の合計）。</div>
+    <details><summary>科目の一覧を見る</summary><div id="acPL"></div></details>
   </div>
   <div id="acErr" class="err" style="margin:0 16px;"></div>
 </div>
 
 <!-- 入力 -->
 <div id="view-input" class="card hidden">
-  <div class="row" style="justify-content:space-between;"><strong id="inTitle">伝票入力</strong><button class="btn small outline" id="inBack">← 戻る</button></div>
+  <div class="row wk-keep" style="justify-content:space-between;"><strong id="inTitle">伝票入力</strong><button class="btn small outline" id="inBack">← 戻る</button></div>
   <div id="inEditNote" class="note hidden" style="margin-top:4px;"></div>
+  <div class="row wk-keep" style="justify-content:flex-end;flex-wrap:wrap;gap:14px;margin-top:2px;"><button type="button" class="linkbtn" id="inWkBtn">👥 割り勘</button><button type="button" class="linkbtn" id="inModeBtn">こだわり入力（借方・貸方で入れる）›</button></div>
+  <div id="iwBox" class="wk-keep hidden"></div>
+  <div id="inModeNote" class="note hidden" style="margin-top:0;"></div>
+  <div id="smTop" class="sm-only">
+    <div class="smtabs" role="tablist"><button type="button" data-k="支出" class="on">支出</button><button type="button" data-k="収入">収入</button><button type="button" data-k="振替">振替</button></div>
+    <div class="smamt"><span>¥</span><input type="number" inputmode="numeric" id="smAmt" placeholder="0" min="0" aria-label="金額"></div>
+  </div>
   <label>日付</label>
   <input type="date" id="inDate">
-  <label>摘要</label>
+  <label id="inMemoLab">摘要</label>
   <input type="text" id="inMemo" placeholder="例：スーパーで食材">
   <div id="inSuggest" class="hidden" aria-live="polite"></div>
+  <div id="smBody" class="sm-only">
+    <label id="smCatLab">項目（何に使った？）</label>
+    <div class="smrow"><select id="smCat"></select><button type="button" class="btn small outline" data-find-for="smCat" aria-label="項目を探す">🔍</button></div>
+    <div class="smswap hidden" id="smSwapBox"><button type="button" class="btn small outline" id="smSwap">⇅ 出金元と入金先を入れ替える</button></div>
+    <label id="smAccLab">支払い元（どこから払った？）</label>
+    <div class="smrow"><select id="smAcc"></select><button type="button" class="btn small outline" data-find-for="smAcc" aria-label="口座を探す">🔍</button></div>
+    <label class="opt hidden" id="smBonusBox" style="margin-top:10px;"><input type="checkbox" class="chk" id="smBonus">賞与（ボーナス）</label>
+    <div class="note" id="smNote" style="line-height:1.6;"></div>
+  </div>
   <button class="btn outline small" id="inSalStart" style="margin-top:10px;">給与明細から入力（額面・天引きから伝票を作る）</button>
   <div id="inBizAsk" class="line hidden" style="background:#fff8e1;border-color:#ffe082;font-size:13px;line-height:1.7;">業務委託などの<b>報酬（事業・雑所得）</b>です。報酬から<b>所得税（10.21%）や振込手数料</b>が引かれて振り込まれていませんか？
     <div class="row" style="flex-wrap:wrap;margin-top:6px;"><button type="button" class="btn small" id="inBizUse">引かれている → 報酬の明細で入れる</button></div>
@@ -386,14 +710,15 @@
     <div id="slNet" class="sub" style="margin-top:8px;"></div>
     <div class="note" style="margin-top:4px;" id="slNote">入れると下の明細を自動で作ります（振込額＝額面 − 天引き）。天引きは予算の元から引き、税金の計算（源泉徴収税額・社会保険料）に自動で入ります。</div>
   </div>
-  <div id="inFlow" class="flow" aria-label="お金の流れ"></div>
-  <div id="inLines"></div>
-  <button class="btn outline small" id="inAddLine" style="margin-top:10px;">＋ 明細を追加</button>
+  <div id="inFlow" class="flow dt-only" aria-label="お金の流れ"></div>
+  <div id="inLines" class="dt-only"></div>
+  <button class="btn outline small dt-only" id="inAddLine" style="margin-top:10px;">＋ 明細を追加</button>
   <div id="inNwsBox" class="hidden">
     <label>Needs / Wants（ふだんは科目の設定どおり）</label>
     <select id="inNws"><option value="">自動（科目の設定どおり）</option><option value="Needs">Needs（生活に必要）</option><option value="Wants">Wants（ほしいもの）</option><option value="対象外">対象外（税金など）</option></select>
     <div id="inNwsNote" class="note" style="margin-top:4px;"></div>
   </div>
+  <div id="inTypeBox" class="dt-only">
   <label>種別（ふだんは科目から自動で入ります。必要なときは選び直せます）</label>
   <select id="inType">
     <option value="">（選んでください）</option>
@@ -403,6 +728,7 @@
     <option value="振替">振替（収入・支出なし。口座どうしの移動など）</option>
   </select>
   <div class="row" style="margin-top:4px;justify-content:space-between;"><span id="inTypeNote" class="note" style="margin:0;"></span><button type="button" class="btn small outline hidden" id="inTypeAuto">↺ 自動に戻す</button></div>
+  </div>
   <div id="inTips"></div>
   <div id="inSplit"></div>
   <div id="inBizMemoBox" class="sal hidden">
@@ -568,16 +894,18 @@
 
 <!-- 一覧（v1.7） -->
 <div id="view-lists" class="card hidden">
-  <strong>一覧</strong>
+  <strong>入出金・一覧</strong>
   <div id="lsSeg">
-    <button data-ls="entries" class="on">入力履歴</button><button data-ls="accounts">勘定科目</button>
+    <button data-ls="entries" class="on">入出金</button><button data-ls="accounts">勘定科目</button>
     <button data-ls="annual">年払い固定費</button><button data-ls="loans">ローン</button><button data-ls="people">人・割り勘メンバー</button>
   </div>
+  <div id="lsMobile"></div>
+  <div id="lsMonth"></div>
   <input id="lsQ" type="search" style="margin-top:10px;" autocomplete="off">
-  <div id="lsEntryOpts" class="row" style="margin-top:6px;flex-wrap:wrap;">
+  <details id="lsEntryOpts" style="margin-top:2px;"><summary>期間を指定して探す</summary><div class="row" style="margin-top:6px;flex-wrap:wrap;">
     <input type="month" id="lsFrom" style="flex:1;min-width:120px;"><span class="sub">〜</span><input type="month" id="lsTo" style="flex:1;min-width:120px;">
     <label class="opt"><input type="checkbox" class="chk" id="lsArch">アーカイブも含める</label>
-  </div>
+  </div></details>
   <div id="lsCount" class="sub" style="margin-top:8px;"></div>
   <div id="lsBody"></div>
   <button id="lsMore" class="btn outline small hidden" style="margin-top:10px;width:100%;">さらに表示</button>
@@ -661,6 +989,7 @@ async function rpc(method, args){
     throw new Error(msg);
   }
   if (json.m !== method) throw new Error('送信内容がサーバーへ届きませんでした');
+  if (/^(save|update|delete|post|submit|restore|adjust)/.test(method) && typeof PC !== 'undefined') { PC.cache = {}; if (typeof AS !== 'undefined') AS.cache = {}; }   // 伝票が変わったら内訳を取り直す
   return json.result;
 }
 
@@ -685,7 +1014,7 @@ async function showApp(){
     bar.id = 'oldServer';
     bar.className = 'card';
     bar.style.cssText = 'background:#fff4e5;border:1px solid #f0b46a;margin-top:0;';
-    bar.innerHTML = '<b>⚠️ サーバーが古い版のままです</b><div class="sub" style="margin-top:4px;line-height:1.7;">画面は v1.24 ですが、Apps Script は ' + (ME.build ? 'v1.' + ME.build : 'v1.15 以前') +
+    bar.innerHTML = '<b>⚠️ サーバーが古い版のままです</b><div class="sub" style="margin-top:4px;line-height:1.7;">画面は v1.25 ですが、Apps Script は ' + (ME.build ? 'v1.' + ME.build : 'v1.15 以前') +
       ' です。このままだと伝票の編集・削除などが動きません。Apps Script に最新の Code.gs を貼って保存し、「デプロイ」→「デプロイを管理」→ 鉛筆（編集）→ バージョン「新しいバージョン」→「デプロイ」をしてください。</div>';
     document.getElementById('app').prepend(bar);
   }
@@ -712,7 +1041,7 @@ document.getElementById('gateGo').onclick = () => {
 if (getKey()) { showApp(); }
 
 // ---- 画面の切り替え（v1.8） ----
-const VIEWS = ['summary', 'input', 'lists', 'accounts', 'warikan', 'settings', 'tax', 'nws', 'wish'];
+const VIEWS = ['summary', 'input', 'lists', 'accounts', 'warikan', 'settings', 'tax', 'nws', 'wish', 'pie', 'assets'];
 let INPUT_FROM = 'summary';
 function showView(v, opt){
   if (v === 'input') { const cur = VIEWS.find(t => !document.getElementById('view-' + t).classList.contains('hidden')); if (cur && cur !== 'input') INPUT_FROM = cur; }
@@ -722,19 +1051,26 @@ function showView(v, opt){
   window.scrollTo(0, 0);
   if (v === 'warikan') loadWarikanProjects();
   if (v === 'settings') loadSettingsView();
-  if (v === 'lists') { if (!opt || !opt.kind) LS.kind = 'entries'; else LS.kind = opt.kind; openLists(); }
+  if (v === 'lists') { if (!opt || !opt.kind) { LS.kind = 'entries'; ['lsQ', 'lsFrom', 'lsTo'].forEach(id => { document.getElementById(id).value = ''; }); LS.day = ''; } else LS.kind = opt.kind; openLists(); }
   if (v === 'accounts') loadAccounts();
   if (v === 'summary') loadSummary();
   if (v === 'input') prepareInput();
   if (v === 'tax') ensureAccounts().then(openTax);
   if (v === 'nws') openNws();
   if (v === 'wish') { wishForm(null); openWish(); }
+  if (v === 'pie') openPie();
+  if (v === 'assets') openAssets();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-tab]');
   if (btn) showView(btn.dataset.tab);
 });
-document.getElementById('fab').onclick = () => showView('input');
+document.getElementById('fab').onclick = () => {
+  // スマホの入出金カレンダーで日付を選んでいるときは、その日付で入力を始める
+  const lv = document.getElementById('view-lists');
+  if (!lv.classList.contains('hidden') && lv.classList.contains('mob') && LM.mode === 'cal' && LM.day) { endEdit(); document.getElementById('inDate').value = LM.day; }
+  showView('input');
+};
 document.getElementById('openTax').onclick = () => showView('tax');
 document.getElementById('openWish').onclick = () => showView('wish');
 document.getElementById('view-settings').addEventListener('click', e => {
@@ -784,7 +1120,7 @@ async function loadSummary(){
     set('investEnd', yen(x.investEnd));
     document.getElementById('sumAlerts').innerHTML = (x.alerts || []).map(a =>
       '<div class="line" style="background:#fff8e1;border-color:#ffe082;margin-top:10px;font-size:13px;">⚠️ ' + esc(a.text) + '</div>').join('');
-    renderBudget(x); renderNwsHome(x); loadWishHome();
+    renderBudget(x); renderNwsHome(x); loadWishHome(); loadPieHome(x.yyyymm).then(loadHomeAssets);
     document.getElementById('breakdown').innerHTML = breakdownHtml(x);
     if ((x.preStartLoans || []).length) document.getElementById('breakdown').insertAdjacentHTML('beforeend',
       '<div class="note" style="margin-top:10px;">集計開始月（' + esc(x.startYm) + '）より前に借りたローンの返済は、毎月の固定費と同じく自由費から引いています：' +
@@ -888,8 +1224,23 @@ async function loadAccounts(){
     clearHistCache();
     const hs = document.querySelector('[data-hist-seg="total"] button.on');
     loadHist(document.getElementById('histTotal'), '', hs ? hs.dataset.unit : 'month');
-    const row = a => `<button class="acc-row" data-acc="${esc(a.勘定科目ID)}"><span><span class="nm">${esc(a.勘定科目名)}</span>${a.投資フラグ ? ' <span class="pill">投資</span>' : ''}${a.グループ === '貸し借り（人）' && a.残高 ? ' <span class="pill' + (a.残高 > 0 ? '' : ' done') + '">' + (a.残高 > 0 ? '貸し' : '借り') + '</span>' : ''}<br><span class="sub">${a.分類 === '負債' ? '今月 使った ' + yen(a.今月の貸方) + '／返した ' + yen(a.今月の借方) : a.グループ === '貸し借り（人）' ? '今月 貸した ' + yen(a.今月の借方) + '／返してもらった・借りた ' + yen(a.今月の貸方) : '今月 入 ' + yen(a.今月の借方) + '／出 ' + yen(a.今月の貸方)}</span></span><span class="amt ${a.残高 < 0 ? 'minus' : ''}">${yen(a.残高)}</span></button>`;
-    const grp = (label, list, total, note) => list.length ? `<div class="grp"><span>${label}</span><span>${yen(total)}</span></div>` + (note ? `<div class="note" style="margin-top:2px;">${note}</div>` : '') + list.map(row).join('') : '';
+    const row = a => `<div class="acc-row bal-row" data-row="${esc(a.勘定科目ID)}" data-hay="${esc([a.分類, a.グループ].join(' '))}">
+      <div style="min-width:0;"><button type="button" class="nm" data-acc="${esc(a.勘定科目ID)}">${esc(a.勘定科目名)}</button>${a.投資フラグ ? ' <span class="pill">投資</span>' : ''}${a.グループ === '貸し借り（人）' && a.残高 ? ' <span class="pill' + (a.残高 > 0 ? '' : ' done') + '">' + (a.残高 > 0 ? '貸し' : '借り') + '</span>' : ''}
+        <div class="sub">${a.分類 === '負債' ? '今月 使った ' + yen(a.今月の貸方) + '／返した ' + yen(a.今月の借方) : a.グループ === '貸し借り（人）' ? '今月 貸した ' + yen(a.今月の借方) + '／返してもらった・借りた ' + yen(a.今月の貸方) : '今月 入 ' + yen(a.今月の借方) + '／出 ' + yen(a.今月の貸方)}</div></div>
+      <span class="amt ${a.残高 < 0 ? 'minus' : ''}">${yen(a.残高)}</span>
+      <div class="acts"><button type="button" class="btn small" data-bal-adj="${esc(a.勘定科目ID)}">残高修正</button><button type="button" class="btn small outline" data-bal-edit="${esc(a.勘定科目ID)}">編集</button><button type="button" class="btn small danger" data-bal-del="${esc(a.勘定科目ID)}">削除</button></div>
+    </div>`;
+    const grp = (label, list, total, note) => !list.length ? '' : isMobile()
+      ? `<div class="acard-grp grp"><b>${label}</b><span>${yen(total)}</span></div>` + (note ? `<div class="note" style="margin-top:0;">${note}</div>` : '') + list.map(acard).join('')
+      : `<div class="grp"><span>${label}</span><span>${yen(total)}</span></div>` + (note ? `<div class="note" style="margin-top:2px;">${note}</div>` : '') + list.map(row).join('');
+    // スマホ：マネーフォワードのアプリのような色付きカード（名前・今月の動き・大きな残高・残高修正／編集）
+    const AC_COL = { '銀行': '#4a8fe0', '現金': '#5f7d95', '電子マネー・決済': '#e8533b', 'ポイント': '#f39c12', '商品券': '#16a085', '証券・投資': '#3d4a5c', '貸し借り（人）': '#8e5bc4', 'その他の資産': '#607d8b', 'クレジットカード': '#2e7d32', '借入': '#b23b3b', 'その他の負債': '#795548' };
+    const acard = a => `<div class="acc-row bal-row acard" style="--ac:${AC_COL[a.グループ] || (a.分類 === '負債' ? '#b23b3b' : '#607d8b')}" data-row="${esc(a.勘定科目ID)}" data-hay="${esc([a.分類, a.グループ].join(' '))}">
+      <div class="an"><button type="button" class="nm" data-acc="${esc(a.勘定科目ID)}">${esc(a.勘定科目名)}</button>${a.投資フラグ ? ' <span class="pill">投資</span>' : ''}${a.グループ === '貸し借り（人）' && a.残高 ? ' <span class="pill">' + (a.残高 > 0 ? '貸し' : '借り') + '</span>' : ''}</div>
+      <div class="as">${a.分類 === '負債' ? '今月の利用額 ' + yen(a.今月の貸方) + '／返した ' + yen(a.今月の借方) : a.グループ === '貸し借り（人）' ? '今月 貸した ' + yen(a.今月の借方) + '／返してもらった・借りた ' + yen(a.今月の貸方) : '今月 入 ' + yen(a.今月の借方) + '／出 ' + yen(a.今月の貸方)}</div>
+      <div class="aa">¥${Number(a.残高).toLocaleString()}</div>
+      <div class="acts"><button type="button" class="btn small" data-bal-adj="${esc(a.勘定科目ID)}">残高修正</button><button type="button" class="btn small" data-bal-edit="${esc(a.勘定科目ID)}">編集</button></div>
+    </div>`;
     const sum = l => l.reduce((s, a) => s + a.残高, 0);
     const bs = AC.accounts.filter(a => a.分類 === '資産' || a.分類 === '負債');
     const order = AC.groups || [];
@@ -911,8 +1262,39 @@ async function loadAccounts(){
   } catch(e) { err.textContent = e.message; }
 }
 document.getElementById('acReload').onclick = loadAccounts;
-document.getElementById('acNew').onclick = () => openAccountForm(null);
-document.getElementById('view-accounts').addEventListener('click', e => {
+window.matchMedia('(max-width:640px)').addEventListener('change', () => { if (!document.getElementById('view-accounts').classList.contains('hidden') && AC) loadAccounts(); });
+document.getElementById('acNew').onclick = () => openAccountForm(null);                       // 口座（資産・銀行）として開く
+document.getElementById('acNewPL').onclick = () => openAccountForm(null, { 分類: '費用' });   // 科目（費用）として開く。収入の科目は分類で「収益」を選ぶ
+document.getElementById('view-accounts').addEventListener('click', async e => {
+  const adj = e.target.closest('[data-bal-adj]'), ed = e.target.closest('[data-bal-edit]'), del = e.target.closest('[data-bal-del]'), go = e.target.closest('[data-bal-go]');
+  if (adj) {                                   // 残高修正：行の下に入力欄を出す
+    const row = adj.closest('.bal-row'), open = row.querySelector('.adj');
+    document.querySelectorAll('#acList .adj').forEach(x => x.remove());
+    if (open) return;
+    const a = AC.accounts.find(x => x.勘定科目ID === adj.dataset.balAdj);
+    row.insertAdjacentHTML('beforeend', `<div class="adj"><span class="sub" style="white-space:nowrap;">実際の残高</span><input type="number" inputmode="numeric" value="${a.残高}" aria-label="実際の残高"><span class="sub">円</span><button type="button" class="btn small" data-bal-go="${esc(a.勘定科目ID)}">保存</button><span class="adj-msg sub"></span></div>`);
+    const inp = row.querySelector('.adj input'); inp.focus(); inp.select();
+    return;
+  }
+  if (go) {
+    const box = go.closest('.adj'), v = box.querySelector('input').value, msg = box.querySelector('.adj-msg');
+    if (v === '') { msg.className = 'adj-msg err'; msg.textContent = '残高を入れてください'; return; }
+    go.disabled = true;
+    try {
+      const r = await rpc('adjustBalance', [go.dataset.balGo, Number(v)]);
+      await loadAccounts();
+      toast(r.diff ? '差額 ' + signYen(r.diff) + ' を残高調整として入れました' : '残高は合っていました（調整なし）');
+    } catch(err) { msg.className = 'adj-msg err'; msg.textContent = err.message; go.disabled = false; }
+    return;
+  }
+  if (ed) { await ensureAccounts(); openAccountForm(AC.accounts.find(x => x.勘定科目ID === ed.dataset.balEdit)); return; }
+  if (del) {
+    const a = AC.accounts.find(x => x.勘定科目ID === del.dataset.balDel);
+    if (!confirm('「' + a.勘定科目名 + '」を削除しますか？' + (a.残高 ? '\n残高が ' + yen(a.残高) + ' あります。' : ''))) return;
+    try { await rpc('deleteAccount', [a.勘定科目ID]); accountsCache = null; LS.masters = null; await loadAccounts(); toast('「' + a.勘定科目名 + '」を削除しました'); }
+    catch(err) { const m = document.getElementById('acErr'); m.className = 'err'; m.textContent = '削除できませんでした：' + err.message + '（伝票で使っている科目は消せないことがあります。使わなくなった口座は、残高を0にして名前に「（終了）」などを付けておくと安全です）'; }
+    return;
+  }
   const b = e.target.closest('[data-acc]'); if (b) openAccountSheet(b.dataset.acc);
 });
 async function openAccountSheet(id){
@@ -965,7 +1347,7 @@ document.getElementById('sheet').addEventListener('click', async e => {
           分類: document.getElementById('afCls').value, 種別: document.getElementById('afType').value, 事業区分: document.getElementById('afSeg').value,
           初期残高: document.getElementById('afInit').value === '' ? 0 : Number(document.getElementById('afInit').value),
           家計反映対象: document.getElementById('afHH').checked, 投資フラグ: document.getElementById('afInv').checked,
-          グループ: document.getElementById('afGrpBox').classList.contains('hidden') ? '' : document.getElementById('afGrp').value,
+          グループ: !document.getElementById('afGrpBox').classList.contains('hidden') ? document.getElementById('afGrp').value : !document.getElementById('afBigBox').classList.contains('hidden') ? document.getElementById('afBig').value.trim() : '',
           税区分: document.getElementById('afTaxBox').classList.contains('hidden') ? '' : document.getElementById('afTax').value,
           税の項目: document.getElementById('afTiBox').classList.contains('hidden') ? '' : document.getElementById('afTi').value,
           NWS: document.getElementById('afNwsBox').classList.contains('hidden') ? '' : document.getElementById('afNws').value }]);
@@ -973,6 +1355,7 @@ document.getElementById('sheet').addEventListener('click', async e => {
       accountsCache = null; LS.masters = null;
       closeSheet();
       if (!document.getElementById('view-accounts').classList.contains('hidden')) loadAccounts();
+      if (!document.getElementById('view-assets').classList.contains('hidden')) openAssets();
       if (!document.getElementById('view-lists').classList.contains('hidden')) refreshLists(true);
     } catch(err) { msg.textContent = err.message; }
   }
@@ -991,22 +1374,33 @@ document.getElementById('sheet').addEventListener('change', e => {
   const bsCls = c === '資産' || c === '負債';
   document.getElementById('afGrpBox').classList.toggle('hidden', !bsCls);
   if (bsCls) document.getElementById('afGrp').innerHTML = grpOpts(c, '');
+  document.getElementById('afBigBox').classList.toggle('hidden', !pl);
+  if (pl) document.getElementById('afBigList').innerHTML = bigOpts(c);
 });
 const ASSET_GROUPS = ['銀行', '現金', '電子マネー・決済', 'ポイント', '商品券', '証券・投資', '貸し借り（人）', 'その他の資産'];
 const LIAB_GROUPS = ['クレジットカード', '借入', 'その他の負債'];
+// 大項目の候補（マネーフォワードの大項目に近いもの）＋いま使っている大項目
+const BIG_EXP = ['食費', '日用品', '趣味・娯楽', '交際費', '交通費', '衣服・美容', '健康・医療', '自動車', '教養・教育', '特別な支出', '現金・カード', '水道・光熱費', '通信費', '住宅', '税・社会保障', '保険', '事業の経費', 'その他'];
+const BIG_INC = ['給与', '事業・副業', '一時所得', 'その他入金'];
+function bigOpts(cls){
+  const used = (accountsCache || []).filter(a => a.分類 === cls && a.グループ).map(a => a.グループ);
+  return Array.from(new Set(used.concat(cls === '収益' ? BIG_INC : BIG_EXP))).map(g => `<option value="${esc(g)}">`).join('');
+}
 function grpOpts(cls, sel){
   const list = cls === '負債' ? LIAB_GROUPS : ASSET_GROUPS;
   return list.map(g => `<option value="${esc(g)}"${g === sel ? ' selected' : ''}>${esc(g)}</option>`).join('');
 }
-function openAccountForm(a){
-  openAccountForm0(a); accFormCheck();
+function openAccountForm(a, preset){
+  openAccountForm0(a, preset); accFormCheck();
 }
-function openAccountForm0(a){
-  const v = a || { 勘定科目名: '', 分類: '資産', 種別: '', 事業区分: '家計', 初期残高: 0, 家計反映対象: false, 投資フラグ: false, グループ: '銀行' };
+function openAccountForm0(a, preset){
+  const pre = preset || {}, plPre = pre.分類 === '収益' || pre.分類 === '費用';
+  const v = a || Object.assign({ 勘定科目名: '', 分類: '資産', 種別: '', 事業区分: '家計', 初期残高: 0, 家計反映対象: plPre, 投資フラグ: false, グループ: plPre ? '' : '銀行' }, pre);
   const pl = v.分類 === '収益' || v.分類 === '費用';
   const opt = (list, sel) => list.map(o => `<option value="${esc(o[0])}"${o[0] === sel ? ' selected' : ''}>${esc(o[1])}</option>`).join('');
-  openSheet(a ? '科目を編集' : '科目を追加', `
-    <label>科目名</label><input id="afName" value="${esc(v.勘定科目名)}" placeholder="例：〇〇銀行、現金、食費">
+  const isAcc = v.分類 === '資産' || v.分類 === '負債';
+  openSheet(a ? (isAcc ? '口座を編集' : '科目を編集') : (isAcc ? '口座を追加' : '科目を追加'), `
+    <label>${isAcc ? '口座の名前' : '科目名'}</label><input id="afName" value="${esc(v.勘定科目名)}" placeholder="${isAcc ? '例：〇〇銀行、現金、PayPay、JCBゴールド' : '例：食費、日用品、給与'}">
     <label>分類</label><select id="afCls">${opt([['資産', '資産（銀行・現金・電子マネー・投資・立替金）'], ['負債', '負債（クレジットカード・借入）'], ['収益', '収益（給与・副業などの収入）'], ['費用', '費用（食費・家賃などの支出）'], ['純資産', '純資産（残高調整など）']], v.分類)}</select>
     <div id="afTaxBox" class="${v.分類 === '収益' ? '' : 'hidden'}"><label>税区分（税金の計算での扱い）<span class="minus">*</span></label><select id="afTax">${opt([['', '（選んでください）'], ['給与（源泉徴収あり）', '給与（源泉徴収あり）…本業など'], ['給与（源泉徴収なし）', '給与（源泉徴収なし）…手取りは税金を引いて数える'], ['事業・雑所得', '事業・雑所得…副業の売上（経費を引く）'], ['非課税・対象外', '非課税・対象外…ポイント・利息など']], v.税区分の指定 !== undefined ? v.税区分の指定 : (v.税区分 || ''))}</select>
       <button type="button" class="btn small outline" data-wz="open" style="margin-top:6px;">どれを選べばいい？</button><div id="afTaxWiz" class="refl hidden"></div></div>
@@ -1014,6 +1408,8 @@ function openAccountForm0(a){
     <div id="afNwsBox" class="${v.分類 === '費用' ? '' : 'hidden'}"><label>Needs / Wants（50/30/20 の振り返りでの区分）</label><select id="afNws">${opt([['', '自動（固定費・年払い→Needs、変動費→Wants、税金→対象外）'], ['Needs', 'Needs（生活に必要）'], ['Wants', 'Wants（ほしいもの）'], ['対象外', '対象外（税金・寄附など。割合に入れない）']], v.NWS || '')}</select></div>
     <div id="afTypeBox" class="${pl ? '' : 'hidden'}"><label>種別（今月の残りのどこに数えるか）</label><select id="afType">${opt([['', '（なし＝費用なら変動費）'], ['給与収入', '給与収入'], ['副業収入', '副業収入'], ['その他収入', 'その他収入'], ['毎月固定費', '毎月固定費'], ['年払い固定費', '年払い固定費'], ['ローン', 'ローン（購入）'], ['変動費', '変動費']], v.種別)}</select></div>
     <div id="afGrpBox" class="${v.分類 === '資産' || v.分類 === '負債' ? '' : 'hidden'}"><label>グループ（口座画面での並び）</label><select id="afGrp">${grpOpts(v.分類, v.グループ)}</select></div>
+    <div id="afBigBox" class="${v.分類 === '費用' || v.分類 === '収益' ? '' : 'hidden'}"><label>大項目（収支の内訳・月次推移でまとめる単位。例：食費の中に「外食」「食料品」）</label><input id="afBig" list="afBigList" value="${esc(v.分類 === '費用' || v.分類 === '収益' ? (v.グループ || '') : '')}" placeholder="空欄なら、この科目だけで1つの大項目" autocomplete="off"><datalist id="afBigList">${bigOpts(v.分類)}</datalist>
+      <div class="note" style="margin-top:2px;">候補から選ぶか、自由に書けます（同じ名前の科目どうしがまとまります）。</div></div>
     <label>事業区分</label><select id="afSeg">${opt([['家計', '家計（生活のお金）'], ['副業', '事業用（個人事業・業務委託の売上と経費）'], ['共通', '共通（両方で使う口座など）']], v.事業区分 || '家計')}</select>
     <div class="note" id="afSegNote" style="margin-top:4px;"></div><div id="afWarn"></div>
     <div id="afInitBox" class="${pl ? 'hidden' : ''}"><label>初期残高（使い始めの日の残高。カードは使った額をプラスで）</label><input id="afInit" type="number" inputmode="numeric" value="${Number(v.初期残高) || 0}"></div>
@@ -1081,7 +1477,9 @@ function breakdownHtml(x){
 function normQ(s){ return String(s == null ? '' : s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); }
 function qTerms(q){ return normQ(q).split(/\s+/).filter(Boolean).map(w => /^[\d,]+円?$/.test(w) ? w.replace(/[,円]/g, '') : w); }
 function qHit(terms, parts){ const hay = normQ(parts.join(' ')); return terms.every(w => hay.indexOf(w) >= 0); }
-const LS = { kind: 'entries', masters: null, items: [], total: 0, seq: 0, timer: null };
+const LS = { kind: 'entries', masters: null, items: [], total: 0, seq: 0, timer: null, ym: '', day: '', sort: 'date-desc', filter: 'all' };
+/** 入出金：検索も期間もないときは「月ごと」（マネーフォワードの入出金のような表示） */
+function lsMonthMode(){ return LS.kind === 'entries' && !document.getElementById('lsQ').value.trim() && !document.getElementById('lsFrom').value && !document.getElementById('lsTo').value; }
 const LS_PAGE = 100;
 function yesNo(v){ return v === true || String(v).toUpperCase() === 'TRUE' ? '○' : '×'; }
 
@@ -1097,11 +1495,121 @@ function renderListsHead(){
     annual: '名称・科目・月で検索', loans: '名称・月・状態で検索', people: '名前・プロジェクト名で検索' };
   document.getElementById('lsQ').placeholder = ph[LS.kind];
 }
+// ---- スマホの入出金（v1.25）：一覧 → 📅カレンダー → ≡月のリスト、🔍検索 ----
+const LM = { mode: 'feed', prev: 'feed', ym: '', day: '', items: [], total: 0, q: '', seq: 0, timer: 0 };
+const isMobile = () => window.matchMedia('(max-width:640px)').matches;
+function mobIcon(e){
+  const v = entView(e), a = v.cats[0], n = a ? (String(a.グループ || '') + ' ' + a.勘定科目名) : '';
+  if (v.kind === '振替') return ['⇄', '#7cb342'];
+  if (v.kind === '収入') return ['¥', '#1e88e5'];
+  const map = [[/食|外食|カフェ|飲/, '🍴', '#e53935'], [/交通|ガソリン|車|駐車|高速|電車|バス/, '🚗', '#78909c'], [/日用|ドラッグ|消耗/, '🧴', '#43a047'], [/医療|健康|薬|病院/, '✚', '#fb8c00'],
+    [/趣味|娯楽|レジャー|旅行/, '★', '#ec407a'], [/通信|携帯|スマホ|ネット/, '📱', '#5c6bc0'], [/住|家賃|光熱|電気|水道|ガス/, '🏠', '#8d6e63'], [/衣|美容|服/, '👕', '#ab47bc'],
+    [/税|社会保険|保険/, '🏛', '#a1887f'], [/交際|会議|贈/, '🍻', '#f4511e'], [/教養|教育|書籍|本/, '📚', '#00897b']];
+  const hit = map.find(m => m[0].test(n));
+  return hit ? [hit[1], hit[2]] : ['?', '#f59e0b'];
+}
+function mobRows(list){
+  let html = '', cur = '';
+  list.forEach(i => { const e = LM.items[i], d = String(e.date).slice(0, 10), v = entView(e), [ic, col] = mobIcon(e);
+    if (d !== cur) { cur = d; html += `<div class="md">${d.slice(0, 4)}年${Number(d.slice(5, 7))}月${Number(d.slice(8))}日（${lsDow(d)}）</div>`; }
+    const amt = v.kind === '振替' ? '¥' + (-Math.abs(v.amount)).toLocaleString() : (v.amount < 0 ? '¥' + v.amount.toLocaleString() : '¥' + v.amount.toLocaleString());
+    html += `<button type="button" class="mr" data-mi="${i}"><span class="ci" style="background:${col}">${ic}</span><span class="mm">${v.kind === '振替' ? '(振替)' : ''}${esc(e.memo || '（内容なし）')}<small>${esc((v.cats.map(a => a.勘定科目名).join('・') || '振替') + ' ・ ' + v.money.join('・'))}</small></span><span class="ma ${v.kind === '収入' ? 'plus' : ''}">${amt}</span></button>`; });
+  return html;
+}
+async function mobLoad(more){
+  const box = document.getElementById('lsMobile'), my = ++LM.seq;
+  await ensureAccounts();
+  try {
+    if (LM.mode === 'feed' || LM.mode === 'search') {
+      if (LM.mode === 'search' && !LM.q.trim()) { LM.items = []; LM.total = 0; }
+      else {
+        const off = more ? LM.items.length : 0;
+        const r = await rpc('getEntries', [{ q: LM.mode === 'search' ? LM.q : '', from: '', to: '', includeArchive: false, offset: off, limit: 100 }]);
+        if (my !== LM.seq) return;
+        LM.items = more ? LM.items.concat(r.items) : r.items; LM.total = r.total;
+      }
+    } else {
+      if (!LM.ym) LM.ym = localToday().slice(0, 7);
+      const items = await pcFetch(LM.ym, LM.ym);
+      if (my !== LM.seq) return;
+      LM.items = items.slice().sort((a, b) => String(a.date) < String(b.date) ? 1 : String(a.date) > String(b.date) ? -1 : 0); LM.total = items.length;
+    }
+    renderMobile();
+  } catch(e) { if (my === LM.seq) box.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+function renderMobile(){
+  const box = document.getElementById('lsMobile'), cur = localToday().slice(0, 7);
+  const ib = (id, ic, lab) => `<button type="button" class="ib" id="${id}" aria-label="${lab}" title="${lab}">${ic}</button>`;
+  if (LM.mode === 'search') {
+    const idx = LM.items.map((_, i) => i);
+    box.innerHTML = `<div class="mh">${ib('lmBack', '←', '戻る')}<div class="msearch" style="flex:1;"><input type="search" id="lmQ" placeholder="検索（内容・科目・金額。スペースで区切ると全部を含むもの）" value="${esc(LM.q)}" autocomplete="off"></div></div>
+      ${LM.q.trim() ? `<div class="sub">${LM.total}件${LM.total > LM.items.length ? '（新しい順に ' + LM.items.length + '件）' : ''}</div>` + (mobRows(idx) || '<div class="sub" style="margin-top:20px;text-align:center;">見つかりません</div>') + (LM.total > LM.items.length ? '<button type="button" class="btn outline small" id="lmMore" style="width:100%;margin-top:10px;">さらに表示</button>' : '') : '<div class="sub" style="margin-top:30px;text-align:center;">キーワードを入れると、入出金の履歴を探します</div>'}`;
+    const q = document.getElementById('lmQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length);
+    return;
+  }
+  if (LM.mode === 'feed') {
+    box.innerHTML = `<div class="mh"><div class="ttl"><b>入出金</b><span>新しい順</span></div>${ib('lmCal', '📅', 'カレンダー')}${ib('lmSearch', '🔍', '検索')}</div>
+      ${mobRows(LM.items.map((_, i) => i)) || '<div class="sub" style="margin-top:20px;text-align:center;">入出金はまだありません</div>'}
+      ${LM.total > LM.items.length ? '<button type="button" class="btn outline small" id="lmMore" style="width:100%;margin-top:10px;">さらに表示</button>' : ''}`;
+    return;
+  }
+  // カレンダー・月のリスト
+  const ym = LM.ym, p = ym.split('-').map(Number), prev = shiftYm(ym, -1), next = shiftYm(ym, 1);
+  const views = LM.items.map(entView), outT = views.reduce((s, v) => s + v.exp, 0);
+  const head = `<div class="mh">${ib('lmBack', '←', '一覧に戻る')}<div class="ttl"><b>${p[0]}年${p[1]}月</b><span>支出合計：¥${(-outT).toLocaleString()}</span></div>${ib('lmSearch', '🔍', '検索')}${LM.mode === 'cal' ? ib('lmList', '☰', '月のリスト') : ib('lmCal', '📅', 'カレンダー')}</div>
+    <div class="mtabs"><button type="button" data-lmym="${prev}">${Number(prev.slice(5))}月1日〜</button><button type="button" class="on">${p[0]}年${p[1]}月1日〜</button><button type="button" data-lmym="${next}"${next > cur ? ' disabled' : ''}>${Number(next.slice(5))}月1日〜</button></div>`;
+  if (LM.mode === 'month') {
+    box.innerHTML = head + (mobRows(LM.items.map((_, i) => i)) || '<div class="sub" style="margin-top:30px;text-align:center;">入出金はありません</div>');
+    return;
+  }
+  const days = new Date(p[0], p[1], 0).getDate(), first = new Date(p[0], p[1] - 1, 1).getDay(), today = localToday();
+  if (!LM.day || LM.day.slice(0, 7) !== ym) LM.day = ym === cur ? today : ym + '-01';
+  const per = {}; LM.items.forEach((e, i) => { const d = String(e.date).slice(0, 10); per[d] = (per[d] || 0) + views[i].exp; });
+  let cells = '日月火水木金土'.split('').map(w => `<div class="h">${w}</div>`).join('');
+  for (let i = 0; i < first; i++) cells += '<div class="e"></div>';
+  for (let d = 1; d <= days; d++) { const ds = ym + '-' + String(d).padStart(2, '0');
+    cells += `<div data-lmday="${ds}" class="${ds === LM.day ? 'sel' : ''}${ds === today ? ' today' : ''}"><span class="n"${d === 1 ? ' style="font-size:11px;white-space:nowrap;"' : ''}>${d === 1 ? p[1] + '月1日' : d}</span>${per[ds] ? `<span class="x">¥${(-per[ds]).toLocaleString()}</span>` : ''}</div>`; }
+  const dayIdx = LM.items.map((_, i) => i).filter(i => String(LM.items[i].date).slice(0, 10) === LM.day);
+  box.innerHTML = head + `<div class="mcal" id="lmCalGrid">${cells}</div>
+    <div class="md" style="font-size:14px;color:var(--ink);margin-top:16px;">${LM.day.slice(0, 4)}年${Number(LM.day.slice(5, 7))}月${Number(LM.day.slice(8))}日（${lsDow(LM.day)}）</div>
+    ${dayIdx.length ? mobRows(dayIdx).replace(/<div class="md">[^<]*<\/div>/, '') : '<div class="sub" style="margin:24px 0;text-align:center;">入出金はありません</div>'}`;
+  // 左右になぞって月を変える
+  const g = document.getElementById('lmCalGrid'); let sx = null;
+  g.addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; }, { passive: true });
+  g.addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null;
+    if (Math.abs(dx) > 60) { const t = shiftYm(LM.ym, dx < 0 ? 1 : -1); if (t <= cur) { LM.ym = t; mobLoad(); } } });
+}
+document.getElementById('lsMobile').addEventListener('click', e => {
+  const id = e.target.closest('button') && e.target.closest('button').id;
+  if (id === 'lmCal') { LM.mode = 'cal'; mobLoad(); return; }
+  if (id === 'lmList') { LM.mode = 'month'; mobLoad(); return; }
+  if (id === 'lmSearch') { LM.prev = LM.mode; LM.mode = 'search'; mobLoad(); return; }
+  if (id === 'lmBack') { LM.mode = LM.mode === 'search' ? LM.prev : 'feed'; if (LM.mode === 'search') LM.mode = 'feed'; mobLoad(); return; }
+  if (id === 'lmMore') { mobLoad(true); return; }
+  const t = e.target.closest('[data-lmym]'); if (t && !t.disabled) { LM.ym = t.dataset.lmym; mobLoad(); return; }
+  const d = e.target.closest('[data-lmday]'); if (d) { LM.day = d.dataset.lmday; renderMobile(); return; }
+  const r = e.target.closest('[data-mi]'); if (r) { const it = LM.items[Number(r.dataset.mi)]; LS.items = [it]; openEntrySheet(it); }
+});
+document.getElementById('lsMobile').addEventListener('input', e => {
+  if (e.target.id !== 'lmQ') return;
+  LM.q = e.target.value; clearTimeout(LM.timer); LM.timer = setTimeout(() => mobLoad(), 350);
+});
+window.matchMedia('(max-width:640px)').addEventListener('change', () => { if (!document.getElementById('view-lists').classList.contains('hidden')) refreshLists(true); });
+
 async function refreshLists(reset){
+  const lv = document.getElementById('view-lists'), mob = LS.kind === 'entries' && isMobile() && lsMonthMode();
+  lv.classList.toggle('mob', mob);
+  if (mob) { document.getElementById('lsMonth').innerHTML = ''; return mobLoad(); }
   const err = document.getElementById('lsErr'); err.textContent = '';
   const my = ++LS.seq;
   try {
-    if (LS.kind === 'entries') {
+    if (LS.kind === 'entries' && lsMonthMode()) {          // 月ごと：その月の伝票を全部
+      if (!LS.ym) LS.ym = localToday().slice(0, 7);
+      await ensureAccounts();
+      const items = await pcFetch(LS.ym, LS.ym);
+      if (my !== LS.seq) return;
+      LS.items = items; LS.total = items.length;
+    } else if (LS.kind === 'entries') {
       const off = reset ? 0 : LS.items.length;
       const r = await rpc('getEntries', [{ q: document.getElementById('lsQ').value, from: document.getElementById('lsFrom').value,
         to: document.getElementById('lsTo').value, includeArchive: document.getElementById('lsArch').checked, offset: off, limit: LS_PAGE }]);
@@ -1120,7 +1628,9 @@ function renderListsBody(){
   if (LS.flash) { document.getElementById('lsCount').insertAdjacentHTML('afterend', '<div class="ok" id="lsDone">' + esc(LS.flash) + '</div>'); LS.flash = ''; }
   const body = document.getElementById('lsBody'), cnt = document.getElementById('lsCount'), more = document.getElementById('lsMore');
   more.classList.add('hidden');
-  if (LS.kind === 'entries') {
+  document.getElementById('lsMonth').innerHTML = '';
+  if (LS.kind === 'entries') return renderEntriesMF();
+  if (false) {
     cnt.textContent = LS.total + '件' + (LS.total > LS.items.length ? '（新しい順に ' + LS.items.length + '件を表示）' : '');
     more.classList.toggle('hidden', LS.total <= LS.items.length);
     body.innerHTML = LS.items.map((e, i) => `<div class="line ent-row" data-ent="${i}" role="button" tabindex="0" style="cursor:pointer;">
@@ -1191,12 +1701,124 @@ document.getElementById('sheet').addEventListener('click', async ev => {
 });
 document.getElementById('lsBody').addEventListener('keydown', e => { if (e.key === 'Enter') { const r = e.target.closest('[data-ent]'); if (r) openEntrySheet(LS.items[Number(r.dataset.ent)]); } });
 document.getElementById('lsBody').addEventListener('click', e => {
+  if (e.target.closest('select.ecat')) return;                        // 項目の選び直しは change で
+  const del = e.target.closest('[data-edel]'); if (del) { entDelete(LS.items[Number(del.dataset.edel)]); return; }
+  const ed = e.target.closest('[data-eedit]'); if (ed) { const it = LS.items[Number(ed.dataset.eedit)]; if (it.warikan || it.archived) openEntrySheet(it); else startEdit(it); return; }
+  const th = e.target.closest('th[data-sort]'); if (th) { const k = th.dataset.sort; LS.sort = LS.sort === k + '-desc' ? k + '-asc' : k + '-desc'; renderListsBody(); return; }
   const er = e.target.closest('[data-ent]'); if (er && LS.kind === 'entries') { openEntrySheet(LS.items[Number(er.dataset.ent)]); return; }
   const r = e.target.closest('[data-macc]'); if (!r || !LS.masters) return;
   const a = LS.masters.accounts.find(x => String(x.勘定科目ID) === r.dataset.macc); if (!a) return;
   const tb = v => v === true || String(v).toUpperCase() === 'TRUE';
   openAccountForm(Object.assign({}, a, { 家計反映対象: tb(a.家計反映対象), 投資フラグ: tb(a.投資フラグ) }));
 });
+
+// ---- 入出金（v1.25）：月 → 当月の収支 → カレンダー → 明細の表 ----
+/** 1件の伝票を「支出・収入・振替」と金額・口座・項目にまとめる */
+function entView(e){
+  const m = accById(); let exp = 0, inc = 0; const money = [], cats = [];
+  (e.lines || []).forEach(l => { const a = m[l.accountId], amt = Number(l.amount) || 0; if (!a) { money.push(l.account || ''); return; }
+    if (a.分類 === '費用') { exp += l.side === '借方' ? amt : -amt; cats.push(a); }
+    else if (a.分類 === '収益') { inc += l.side === '貸方' ? amt : -amt; cats.push(a); }
+    else money.push(a.勘定科目名); });
+  const kind = inc > 0 ? '収入' : exp !== 0 ? '支出' : '振替';
+  const amount = kind === '収入' ? inc : kind === '支出' ? -exp : Number(e.total) || 0;
+  const simple = (e.lines || []).length === 2 && cats.length === 1 && !e.warikan && !e.archived;
+  return { kind, amount, exp, inc, money: Array.from(new Set(money)), cats: Array.from(new Set(cats.map(a => a.勘定科目ID))).map(id => m[id]), simple };
+}
+function lsDow(ds){ return '日月火水木金土'[new Date(ds.slice(0, 4), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8, 10))).getDay()]; }
+function renderEntriesMF(){
+  const body = document.getElementById('lsBody'), cnt = document.getElementById('lsCount'), more = document.getElementById('lsMore');
+  const month = lsMonthMode(), views = LS.items.map(entView);
+  if (month) {
+    const ym = LS.ym, p = ym.split('-').map(Number), days = new Date(p[0], p[1], 0).getDate(), first = new Date(p[0], p[1] - 1, 1).getDay();
+    const per = {}; let tin = 0, tout = 0;
+    LS.items.forEach((e, i) => { const v = views[i], d = String(e.date).slice(0, 10); per[d] = per[d] || { in: 0, out: 0 };
+      per[d].in += v.inc > 0 ? v.inc : 0; per[d].out += v.exp; tin += v.inc > 0 ? v.inc : 0; tout += v.exp; });
+    const cur = localToday().slice(0, 7), today = localToday();
+    const short = n => Math.abs(n) >= 10000 ? (Math.round(n / 1000) / 10) + '万' : n.toLocaleString();
+    let cells = '日月火水木金土'.split('').map((w, i) => `<div class="h${i === 0 ? ' sun' : i === 6 ? ' sat' : ''}">${w}</div>`).join('');
+    for (let i = 0; i < first; i++) cells += '<div class="out"></div>';
+    for (let d = 1; d <= days; d++) {
+      const ds = ym + '-' + String(d).padStart(2, '0'), x = per[ds], dow = (first + d - 1) % 7;
+      cells += `<div data-day="${ds}" class="${dow === 0 ? 'sun' : dow === 6 ? 'sat' : ''}${ds === today ? ' today' : ''}${ds === LS.day ? ' sel' : ''}"><span class="d">${d}</span>
+        ${x && x.in ? `<span class="v plus"><span class="full">+${x.in.toLocaleString()}</span><span class="short">+${short(x.in)}</span></span>` : ''}
+        ${x && x.out ? `<span class="v ${x.out > 0 ? 'minus' : 'plus'}"><span class="full">${(-x.out).toLocaleString()}</span><span class="short">${x.out > 0 ? '-' : '+'}${short(Math.abs(x.out))}</span></span>` : ''}
+        <button type="button" class="pen" data-pen="${ds}" title="この日の入出金を入力" aria-label="${d}日の入出金を入力">✏️</button></div>`;
+    }
+    const rest = (7 - (first + days) % 7) % 7; for (let i = 0; i < rest; i++) cells += '<div class="out"></div>';
+    const bal = tin - tout;
+    document.getElementById('lsMonth').innerHTML = `<div class="mnav"><button type="button" class="btn small outline" id="lmPrev" aria-label="前の月">◀</button><b>${p[0]}年${p[1]}月</b><button type="button" class="btn small outline" id="lmNext" aria-label="次の月">▶</button>
+        <button type="button" class="btn small outline" id="lmNow"${ym === cur ? ' disabled' : ''}>今月</button><input type="month" id="lmPick" value="${ym}" style="width:auto;padding:5px 8px;font-size:13px;" aria-label="月を選択"></div>
+      <table class="msum"><tr><th>当月収入</th><th></th><th>当月支出</th><th></th><th>当月収支</th></tr>
+        <tr><td><b>${yen(tin)}</b></td><td class="op">−</td><td><b>${yen(tout)}</b></td><td class="op">＝</td><td><b class="${bal < 0 ? 'minus' : 'plus'}">${bal < 0 ? '' : '+'}${yen(bal)}</b></td></tr></table>
+      <div class="cal">${cells}</div>
+      <div class="note" style="margin-top:4px;">日にちをタップすると、その日の明細だけを表示します。✏️ でその日の入出金を入力します。収入・支出は振替（チャージ・引き落としなど）を含みません。</div>`;
+  }
+  // 明細の表
+  let idx = LS.items.map((_, i) => i);
+  if (month && LS.day) idx = idx.filter(i => String(LS.items[i].date).slice(0, 10) === LS.day);
+  if (LS.filter !== 'all') idx = idx.filter(i => views[i].kind === LS.filter);
+  const [sk, sd] = LS.sort.split('-'), dir = sd === 'asc' ? 1 : -1;
+  idx.sort((a, b) => sk === 'amt' ? (Math.abs(views[a].amount) - Math.abs(views[b].amount)) * dir : (String(LS.items[a].date) < String(LS.items[b].date) ? -1 : String(LS.items[a].date) > String(LS.items[b].date) ? 1 : 0) * dir || (b - a));
+  const flt = [['all', 'すべて'], ['支出', '支出'], ['収入', '収入'], ['振替', '振替']].map(([k, t]) => `<button type="button" data-lflt="${k}" class="${LS.filter === k ? 'on' : ''}">${t}</button>`).join('');
+  const sortSel = `<select id="lsSort" style="width:auto;padding:4px 6px;font-size:12px;"><option value="date-desc">日付の新しい順</option><option value="date-asc">日付の古い順</option><option value="amt-desc">金額の大きい順</option><option value="amt-asc">金額の小さい順</option></select>`;
+  cnt.innerHTML = `<div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;"><span>${month ? (LS.day ? `${LS.day.slice(5).replace('-', '/')}（${lsDow(LS.day)}）の明細 ${idx.length}件 <button type="button" class="linkbtn" id="lsDayClear">月全体に戻す</button>` : `明細 ${idx.length}件`) : `検索結果 ${LS.total}件` + (LS.total > LS.items.length ? `（新しい順に ${LS.items.length}件）` : '')}</span>${sortSel}</div><div class="seg" id="lsFlt" style="margin-top:6px;">${flt}</div>`;
+  document.getElementById('lsSort').value = LS.sort;
+  more.classList.toggle('hidden', month || LS.total <= LS.items.length);
+  const catOpts = (a) => { const list = (accountsCache || []).filter(x => x.分類 === a.分類); return list.map(x => `<option value="${esc(x.勘定科目ID)}"${x.勘定科目ID === a.勘定科目ID ? ' selected' : ''}>${esc(accLabel(x))}</option>`).join(''); };
+  body.innerHTML = idx.length ? `<div class="hist-wrap"><table class="etbl"><thead><tr><th class="sortable" data-sort="date">日付</th><th>内容</th><th class="sortable" data-sort="amt" style="text-align:right;">金額（円）</th><th class="c-acc">口座</th><th class="c-cat">項目</th><th class="c-act"></th></tr></thead><tbody>
+    ${idx.map(i => { const e = LS.items[i], v = views[i], d = String(e.date).slice(0, 10);
+      const amt = v.kind === '振替' ? `${yen(v.amount).replace('円', '')}<div class="sub" style="font-weight:400;">（振替）</div>` : `<span class="${v.amount < 0 ? 'minus' : 'plus'}">${v.amount > 0 ? '+' : ''}${v.amount.toLocaleString()}</span>`;
+      const cat = v.simple ? `<select class="ecat" data-ecat="${i}" aria-label="項目">${catOpts(v.cats[0])}</select>` : v.cats.length ? esc(v.cats.map(a => a.勘定科目名).join('・')) : '<span class="sub">振替</span>';
+      const tags = (e.warikan ? ' <span class="pill">割り勘</span>' : '') + (e.archived ? ' <span class="pill done">アーカイブ</span>' : '') + (v.kind === '収入' && v.exp > 0 ? ' <span class="pill">天引き ' + yen(v.exp) + '</span>' : '');
+      return `<tr class="ent-row${v.kind === '振替' ? ' tr' : ''}" data-ent="${i}" tabindex="0">
+        <td class="dt">${month ? '' : esc(d.slice(0, 4)) + '/'}${esc(d.slice(5).replace('-', '/'))}<span class="sub">(${lsDow(d)})</span></td>
+        <td>${esc(e.memo || '（内容なし）')}${tags}<div class="m-sub">${esc(v.cats.map(a => a.勘定科目名).join('・') || '振替')} ・ ${esc(v.money.join('・'))}</div></td>
+        <td class="amt">${amt}</td>
+        <td class="c-acc">${esc(v.money.join('・'))}</td>
+        <td class="c-cat">${cat}</td>
+        <td class="c-act" style="white-space:nowrap;"><button type="button" class="ebtn" data-eedit="${i}" title="編集" aria-label="編集">✏️</button>${e.warikan || e.archived ? '' : `<button type="button" class="ebtn" data-edel="${i}" title="削除" aria-label="削除">🗑️</button>`}</td></tr>`; }).join('')}
+    </tbody></table></div>` : '<div class="sub" style="margin-top:8px;">該当する明細はありません</div>';
+}
+async function entDelete(e){
+  if (!e || !confirm('「' + (e.memo || '（内容なし）') + '」（' + e.date + '）を削除しますか？（元に戻せません）')) return;
+  try { await rpc('deleteEntry', [e.id]); loadSummary(); LS.flash = '伝票を削除しました'; await refreshLists(true); }
+  catch(err) { document.getElementById('lsErr').textContent = err.message; }
+}
+/** 項目（費用・収益の科目）をその場で選び直す。2行の伝票だけ */
+async function entChangeCat(i, newId){
+  const e = LS.items[i], m = accById(), na = m[newId]; if (!e || !na) return;
+  const needMemo = na.事業区分 === '副業' && na.分類 === '費用' && MEETING_RE.test(na.勘定科目名) && !MEMO_TAG.test(e.memo || '');
+  const needSal = na.分類 === '収益' && (taxClassOf(na) === '給与（源泉徴収あり）' || taxClassOf(na) === '事業・雑所得');
+  const lines = e.lines.map(l => { const a = m[l.accountId], cat = a && (a.分類 === '費用' || a.分類 === '収益');
+    return { side: l.side, accountId: cat ? newId : l.accountId, amount: Number(l.amount) || 0, segment: cat ? (na.事業区分 === '副業' ? '副業' : '家計') : (l.segment || '家計'), bonus: !!l.bonus, investOverride: l.investOverride === undefined ? '' : l.investOverride }; });
+  if (needMemo || needSal) {        // 入力の確認が要る科目は、編集画面で
+    toast(needMemo ? '事業用の交際費・会議費は相手と目的を書くので、編集画面で直します' : '給与・報酬の科目は天引きを確かめるので、編集画面で直します');
+    startEdit(Object.assign({}, e, { lines: lines.map(l => Object.assign({}, l, { account: (m[l.accountId] || {}).勘定科目名 })) }));
+    return;
+  }
+  try {
+    await rpc('updateEntry', [e.id, { date: String(e.date).slice(0, 10), memo: e.memo || '', typeOverride: e.type || '', lines, nwsOverride: e.nws || '' }]);
+    toast('項目を「' + na.勘定科目名 + '」に変えました'); loadSummary(); await refreshLists(true);
+  } catch(err) { document.getElementById('lsErr').textContent = err.message; renderListsBody(); }
+}
+document.getElementById('lsBody').addEventListener('change', e => {
+  const s = e.target.closest('select.ecat'); if (s) entChangeCat(Number(s.dataset.ecat), s.value);
+});
+document.getElementById('lsCount').addEventListener('click', e => {
+  const f = e.target.closest('[data-lflt]'); if (f) { LS.filter = f.dataset.lflt; renderListsBody(); return; }
+  if (e.target.id === 'lsDayClear') { LS.day = ''; renderListsBody(); }
+});
+document.getElementById('lsCount').addEventListener('change', e => { if (e.target.id === 'lsSort') { LS.sort = e.target.value; renderListsBody(); } });
+document.getElementById('lsMonth').addEventListener('click', e => {
+  const pen = e.target.closest('[data-pen]');
+  if (pen) { endEdit(); document.getElementById('inDate').value = pen.dataset.pen; showView('input'); return; }
+  const day = e.target.closest('[data-day]'); if (day) { LS.day = LS.day === day.dataset.day ? '' : day.dataset.day; renderListsBody(); return; }
+  if (e.target.id === 'lmPrev') { LS.ym = shiftYm(LS.ym, -1); LS.day = ''; refreshLists(true); }
+  if (e.target.id === 'lmNext') { LS.ym = shiftYm(LS.ym, 1); LS.day = ''; refreshLists(true); }
+  if (e.target.id === 'lmNow') { LS.ym = localToday().slice(0, 7); LS.day = ''; refreshLists(true); }
+});
+document.getElementById('lsMonth').addEventListener('change', e => { if (e.target.id === 'lmPick' && e.target.value) { LS.ym = e.target.value; LS.day = ''; refreshLists(true); } });
 
 // ---- 税金（副業・ふるさと納税・控除）v1.18 ----
 const TX_MANUAL = [
@@ -1326,6 +1948,783 @@ function renderNwsHome(x){
     <div class="donut-side">${['needs', 'wants', 'savings'].map(k => `<div class="kv"><span><span class="sw" style="background:${NWS_COLOR[k]}"></span>${NWS_LABEL[k]}</span><b>${pct1(n.pct[k])} <span class="sub">／理想 ${Math.round(n.ideal[k] * 100)}%</span></b></div>`).join('')}</div></div>`;
 }
 document.getElementById('nwsOpen').onclick = () => showView('nws');
+
+// ---- 収支の内訳（v1.25）：支出・収入を、科目・固定費／変動費・家計／事業用などで円グラフにする ----
+/* 集計は画面側：期間の伝票（getEntries）を取り、明細の「費用」「収益」の科目を合計する
+ *  支出＝費用の科目の 借方 − 貸方（返金を引く）、収入＝収益の科目の 貸方 − 借方 */
+const PC = { per: 'month', ym: '', side: 'out', by: 'big', cache: {}, data: null, seq: 0 };
+const PC_COLORS = ['var(--pc1)', 'var(--pc2)', 'var(--pc3)', 'var(--pc4)', 'var(--pc5)', 'var(--pc6)', 'var(--pc7)', 'var(--pc8)'];
+const PC_BY = { out: [['big', '大項目'], ['acc', '科目ごと'], ['kind', '固定費・変動費'], ['seg', '家計・事業用']], in: [['big', '大項目'], ['acc', '科目ごと'], ['kind', '収入の種類'], ['seg', '家計・事業用']] };
+const FIXED_KINDS = ['毎月固定費', '年払い固定費', 'ローン'];
+const KIND_ORDER = { out: ['毎月固定費', '年払い固定費', 'ローン', '変動費'], in: ['給与収入', '副業収入', 'その他収入'] };
+function pcRange(per, ym){
+  if (per === 'year') { const y = ym.slice(0, 4); return { from: y + '-01', to: y + '-12', label: y + '年' }; }   // 入出金の検索と同じ「年-月」の形
+  return { from: ym, to: ym, label: ym.replace('-', '年') + '月' };
+}
+async function pcFetch(from, to){
+  const key = from + '_' + to;
+  if (PC.cache[key] && Date.now() - PC.cache[key].at < 60000) return PC.cache[key].items;
+  const old = Number(from.slice(0, 4)) < new Date().getFullYear() - 2;      // 3年より前はアーカイブにある
+  let items = [], total = Infinity;
+  while (items.length < total) {
+    const r = await rpc('getEntries', [{ q: '', from, to, includeArchive: old, offset: items.length, limit: 500 }]);
+    const got = (r && r.items) || [];
+    items = items.concat(got); total = Number(r && r.total) || 0;
+    if (!got.length) break;
+  }
+  PC.cache[key] = { at: Date.now(), items };
+  return items;
+}
+/** 伝票から、科目ごとの金額と分類（種別・事業区分）をまとめる */
+function pcAggregate(items){
+  const m = accById(), out = {}, inc = {};
+  const add = (map, id, a, kind, seg, v) => { const k = id + '|' + kind + '|' + seg; (map[k] = map[k] || { id, name: a ? a.勘定科目名 : '（不明な科目）', big: a ? (String(a.グループ || '').trim() || a.勘定科目名) : '（不明）', kind, seg, v: 0 }).v += v; };
+  items.forEach(e => {
+    const t = e.type && e.type !== '振替' && e.type !== '科目ごと' ? e.type : '';
+    (e.lines || []).forEach(l => {
+      const a = m[l.accountId]; if (!a) return;
+      const seg = a.事業区分 === '副業' || l.segment === '副業' ? '事業用' : '家計', amt = Number(l.amount) || 0;
+      if (a.分類 === '費用') {
+        const kind = (t && KIND_ORDER.out.indexOf(t) >= 0 ? t : '') || (KIND_ORDER.out.indexOf(a.種別) >= 0 ? a.種別 : '変動費');
+        add(out, l.accountId, a, kind, seg, l.side === '借方' ? amt : -amt);
+      } else if (a.分類 === '収益') {
+        const kind = (t && KIND_ORDER.in.indexOf(t) >= 0 ? t : '') || (KIND_ORDER.in.indexOf(a.種別) >= 0 ? a.種別 : 'その他収入');
+        add(inc, l.accountId, a, kind, seg, l.side === '貸方' ? amt : -amt);
+      }
+    });
+  });
+  const list = o => Object.values(o).filter(x => x.v !== 0);
+  return { out: list(out), in: list(inc) };
+}
+/** グループ（内側の輪）と科目（外側の輪）に分ける。科目ごとのときは、多い順に7つ＋その他 */
+function pcGroups(rows, side, by){
+  const accTotal = {};
+  rows.forEach(r => { (accTotal[r.id] = accTotal[r.id] || { id: r.id, name: r.name, v: 0 }).v += r.v; });
+  if (by === 'acc') {
+    const accs = Object.values(accTotal).filter(a => a.v > 0).sort((a, b) => b.v - a.v);
+    const top = accs.length > 8 ? accs.slice(0, 7) : accs, rest = accs.length > 8 ? accs.slice(7) : [];
+    const g = top.map((a, i) => ({ name: a.name, v: a.v, color: PC_COLORS[i], accs: [a] }));
+    if (rest.length) g.push({ name: 'その他（' + rest.length + '科目）', v: rest.reduce((s, a) => s + a.v, 0), color: 'var(--pc-other)', accs: rest, other: true });
+    return { groups: g, flat: true, neg: Object.values(accTotal).filter(a => a.v < 0) };
+  }
+  const keyOf = r => by === 'big' ? r.big : by === 'kind' ? r.kind : r.seg;
+  let names;
+  if (by === 'big') {                       // 大項目：金額の多い順。8つを超えたら色は「その他」の灰色
+    const t = {}; rows.forEach(r => { t[r.big] = (t[r.big] || 0) + r.v; });
+    names = Object.keys(t).filter(k => t[k] > 0).sort((a, b) => t[b] - t[a]);
+  } else {
+    const order = by === 'kind' ? KIND_ORDER[side] : ['家計', '事業用'];
+    names = order.concat(Array.from(new Set(rows.map(keyOf))).filter(k => order.indexOf(k) < 0));
+  }
+  const groups = names.map((n, i) => {
+    const acc = {};
+    rows.filter(r => keyOf(r) === n).forEach(r => { (acc[r.id] = acc[r.id] || { id: r.id, name: r.name, v: 0 }).v += r.v; });
+    const accs = Object.values(acc).filter(a => a.v > 0).sort((a, b) => b.v - a.v);
+    return { name: n, v: accs.reduce((s, a) => s + a.v, 0), color: by === 'big' && i >= 8 ? 'var(--pc-other)' : PC_COLORS[i % 8], accs };
+  }).filter(g => g.v > 0);
+  return { groups, flat: false, neg: Object.values(accTotal).filter(a => a.v < 0) };
+}
+function arcPath(cx, cy, r0, r1, a0, a1){
+  if (a1 - a0 >= Math.PI * 2 - 1e-6) a1 = a0 + Math.PI * 2 - 1e-4;
+  const p = (r, a) => (cx + r * Math.sin(a)).toFixed(2) + ' ' + (cy - r * Math.cos(a)).toFixed(2);
+  const lg = a1 - a0 > Math.PI ? 1 : 0;
+  return `M${p(r1, a0)}A${r1} ${r1} 0 ${lg} 1 ${p(r1, a1)}L${p(r0, a1)}A${r0} ${r0} 0 ${lg} 0 ${p(r0, a0)}Z`;
+}
+/** 二重の円グラフ（MF のような形）。内側＝グループ、外側＝科目。科目ごとのときは1重 */
+function pieSvg(G, size, center){
+  const tot = G.groups.reduce((s, g) => s + g.v, 0), cx = size / 2, cy = size / 2, R = size / 2 - 2;
+  const gapA = 0.012;                       // 区切りのすきま（2px くらい）
+  let a = 0, out = '';
+  const seg = (r0, r1, a0, a1, color, op, tip, accId) => {
+    const d = a1 - a0 > gapA * 2 ? arcPath(cx, cy, r0, r1, a0 + gapA / 2, a1 - gapA / 2) : arcPath(cx, cy, r0, r1, a0, a1);
+    return `<path d="${d}" style="fill:${color};opacity:${op}" data-tip="${esc(tip)}"${accId ? ` data-acc="${esc(accId)}"` : ''}></path>`;
+  };
+  const inR0 = G.flat ? R * 0.56 : R * 0.40, inR1 = G.flat ? R : R * 0.68, outR0 = R * 0.71;
+  G.groups.forEach(g => {
+    const a1 = a + g.v / tot * Math.PI * 2;
+    out += seg(inR0, inR1, a, a1, g.color, 1, g.name + '　' + yen(g.v) + '（' + pct1(g.v / tot) + '）', G.flat && !g.other ? g.accs[0].id : '');
+    if (!G.flat) {
+      let b = a;
+      g.accs.forEach((x, i) => { const b1 = b + x.v / tot * Math.PI * 2; out += seg(outR0, R, b, b1, g.color, i % 2 ? 0.45 : 0.72, x.name + '（' + g.name + '）　' + yen(x.v) + '（' + pct1(x.v / tot) + '）', x.id); b = b1; });
+    }
+    a = a1;
+  });
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="内訳の円グラフ">${out}</svg><div class="ctr">${center}</div>`;
+}
+const HM = { hide: lsGet('kb_hide') === '1', last: null };
+const hmY = n => HM.hide ? '¥＊＊＊＊' : yen(n);
+async function loadPieHome(ym){
+  const el = document.getElementById('pcHomeBody');
+  try {
+    await ensureAccounts();
+    const p = ym.split('-').map(Number), last = new Date(p[0], p[1], 0).getDate();
+    document.getElementById('hmKbRange').textContent = `${p[1]}月1日〜${p[1]}月${last}日`;
+    const items = await pcFetch(shiftYm(ym, -2), ym);            // お知らせ（先月との比べ・週のレポート）にも使う
+    const cur = items.filter(e => String(e.date).slice(0, 7) === ym);
+    const ag = pcAggregate(cur), rows = ag.out;
+    const G = pcGroups(rows, 'out', 'big'), tot = G.groups.reduce((s, g) => s + g.v, 0);
+    const tin = ag.in.reduce((s, r) => s + r.v, 0), tout = rows.reduce((s, r) => s + r.v, 0), bal = tin - tout;
+    HM.last = { ym, items, G, tot, tin, tout, bal };
+    renderHomeKb();
+    renderFeed(items, ym);
+  } catch(e) { el.textContent = '家計簿を読み込めませんでした：' + e.message; }
+}
+function renderHomeKb(){
+  const el = document.getElementById('pcHomeBody'), x = HM.last; if (!x) return;
+  const chart = x.tot ? pieSvg(x.G, 112, `<span>支出</span><b style="font-size:12px;">${HM.hide ? '＊＊＊' : yenShort(x.tot)}</b>`) : `<svg width="112" height="112" viewBox="0 0 112 112"><circle cx="56" cy="56" r="44" fill="none" stroke="#e6e9ee" stroke-width="20"/></svg>`;
+  el.innerHTML = `<div class="hm-kb"><div class="pc-chart" style="margin:0;">${chart}</div>
+    <div class="rows"><div><span>収入</span><b class="plus" style="color:var(--accent);">${hmY(x.tin)}</b></div><div><span>支出</span><b class="minus">${hmY(x.tout)}</b></div><div style="border-top:1px solid var(--line);"><span>収支</span><b class="${x.bal < 0 ? 'minus' : ''}">${HM.hide ? '¥＊＊＊＊' : (x.bal < 0 ? '-' : '') + yen(Math.abs(x.bal))}</b></div></div></div>
+    ${x.tot ? `<div class="legend" style="margin-top:6px;">${x.G.groups.slice(0, 5).map(g => `<span><span class="sw" style="background:${g.color}"></span>${esc(g.name)} ${pct0(g.v / x.tot)}</span>`).join('')}</div>` : '<div class="sub" style="margin-top:4px;">今月の支出はまだありません。</div>'}`;
+}
+/** 総資産（資産の合計）と前日比（今日の伝票で資産がどれだけ動いたか） */
+async function loadHomeAssets(){
+  try {
+    AC = await rpc('getAccountBalances', []);
+    renderHomeAssets();
+  } catch(e) { document.getElementById('hmTotal').textContent = '－'; }
+}
+function renderHomeAssets(){
+  if (!AC) return;
+  const t = AC.totals, today = localToday(), m = accById();
+  let diff = 0;
+  ((HM.last && HM.last.items) || []).filter(e => String(e.date).slice(0, 10) === today).forEach(e => (e.lines || []).forEach(l => {
+    const a = m[l.accountId]; if (a && a.分類 === '資産') diff += l.side === '借方' ? Number(l.amount) : -Number(l.amount); }));
+  document.getElementById('hmTotal').textContent = hmY(t.assets);
+  document.getElementById('hmDiff').innerHTML = HM.hide ? '' : `純資産（負債を引いた額）${yen(t.net)}　前日比 <b class="${diff < 0 ? 'minus' : diff > 0 ? 'plus' : ''}">${diff > 0 ? '+' : ''}${yen(diff)}</b>`;
+  document.getElementById('hmEye').textContent = HM.hide ? '🙈' : '👁';
+}
+// ---- お知らせ：最近の伝票から作る（高額の入出金・先月より多い大項目・週／月のレポート） ----
+const FEED_TH = 10000;      // 高額とみなす額（1件あたり）
+function renderFeed(items, ym){
+  const box = document.getElementById('hmFeed'), m = accById(), today = localToday(), since = addDays(today, -30), out = [];
+  // 1) 口座ごとの高額の入金・出金・カード利用（日・口座ごとにまとめる）
+  const mv = {};
+  items.forEach(e => { const d = String(e.date).slice(0, 10); if (d < since || d > today) return;
+    (e.lines || []).forEach(l => { const a = m[l.accountId]; if (!a || (a.分類 !== '資産' && a.分類 !== '負債') || a.グループ === '貸し借り（人）') return;
+      const amt = Number(l.amount) || 0, dir = a.分類 === '資産' ? (l.side === '借方' ? 'in' : 'out') : (l.side === '貸方' ? 'use' : null);
+      if (!dir || amt < FEED_TH) return;
+      const k = d + '|' + a.勘定科目ID + '|' + dir; (mv[k] = mv[k] || { d, a, dir, n: 0, sum: 0 }); mv[k].n++; mv[k].sum += amt; }); });
+  Object.values(mv).forEach(x => out.push({ d: x.d, sort: 2, acc: x.a.勘定科目ID, ic: x.a.分類 === '負債' ? '💳' : '🏦', icc: x.dir === 'in' ? 'g' : x.dir === 'use' ? 'c' : '',
+    tt: x.a.勘定科目名, ds: x.dir === 'in' ? `高額の入金が${x.n > 1 ? x.n + '件' : ''}ありました。` : x.dir === 'use' ? `高額の利用が${x.n > 1 ? x.n + '件' : ''}ありました。` : `高額の出金が${x.n > 1 ? x.n + '件' : ''}ありました。`,
+    am: `<small>${x.dir === 'in' ? '入金額' : x.dir === 'use' ? '利用額' : '出金額'}${x.n > 1 ? '合計' : ''}</small>${x.dir === 'in' ? '' : '-'}${yen(x.sum)}`, cls: x.dir === 'in' ? 'plus' : 'minus' }));
+  // 2) 先月より多くなった大項目（今月の分）
+  const byYm = y => pcAggregate(items.filter(e => String(e.date).slice(0, 7) === y)).out;
+  const sumBig = rows => { const o = {}; rows.forEach(r => { o[r.big] = (o[r.big] || 0) + r.v; }); return o; };
+  const nowB = sumBig(byYm(ym)), prevB = sumBig(byYm(shiftYm(ym, -1)));
+  Object.keys(nowB).forEach(k => { if (prevB[k] > 0 && nowB[k] > prevB[k]) {
+    const lastD = items.filter(e => String(e.date).slice(0, 7) === ym && pcAggregate([e]).out.some(r => r.big === k)).map(e => String(e.date).slice(0, 10)).sort().pop() || today;
+    out.push({ d: lastD > today ? today : lastD, sort: 1, big: k, ic: '📈', icc: 'r', tt: k, ds: '先月より多くなっています。', am: `<small>今月</small>${yen(nowB[k])}`, am2: '先月 ' + yen(prevB[k]), cls: '' }); } });
+  // 3) 週のレポート（月〜日。終わった週だけ）
+  const dow = '日月火水木金土'.indexOf(lsDow(today)), lastSun = addDays(today, -dow);       // 直近の日曜（今日が日曜なら今日を含めず先週）
+  for (let w = 0; w < 4; w++) {
+    const end = addDays(lastSun, -7 * w), start = addDays(end, -6); if (end < since) break;
+    if (end >= today) continue;
+    const wk = (a, b) => pcAggregate(items.filter(e => { const d = String(e.date).slice(0, 10); return d >= a && d <= b; })).out.reduce((s, r) => s + r.v, 0);
+    const v = wk(start, end), pv = wk(addDays(start, -7), addDays(end, -7));
+    out.push({ d: end, sort: 0, week: start, ic: '🗓️', icc: 'r', tt: 'ウィークリーレポート', ds: `${start.slice(5).replace('-', '/')}〜${end.slice(5).replace('-', '/')} の支出は ${yen(v)} でした。` + (pv ? (v <= pv ? `前の週より ${yen(pv - v)} 少なく、おつかれさまでした！` : `前の週より ${yen(v - pv)} 多めです。`) : '今週もおつかれさまでした！'), am: '', cls: '' });
+  }
+  // 4) 月のレポート（先月の収支）
+  const pym = shiftYm(ym, -1), pa = pcAggregate(items.filter(e => String(e.date).slice(0, 7) === pym));
+  const pin = pa.in.reduce((s, r) => s + r.v, 0), pout = pa.out.reduce((s, r) => s + r.v, 0);
+  if (pin || pout) out.push({ d: ym + '-01', sort: 0, month: pym, ic: '📅', icc: 'r', tt: 'マンスリーレポート', ds: `${Number(pym.slice(5))}月は${pin - pout >= 0 ? '黒字' : '赤字'}でした。` + (pin - pout >= 0 ? 'この調子でいきましょう。' : '今月は少し調整してみましょう。'), am: `<small>収支</small>${pin - pout >= 0 ? '+' : '-'}${yen(Math.abs(pin - pout))}`, am2: `収入 ${yen(pin)}／支出 ${yen(pout)}`, cls: pin - pout >= 0 ? 'plus' : 'minus' });
+  out.sort((a, b) => a.d < b.d ? 1 : a.d > b.d ? -1 : b.sort - a.sort);
+  HM.feed = out;
+  const show = HM.feedAll ? out : out.slice(0, 8);
+  let html = '', curD = '';
+  show.forEach((f, i) => {
+    if (f.d !== curD) { curD = f.d; html += `<div class="fd-date">${Number(f.d.slice(5, 7))}月${Number(f.d.slice(8))}日（${lsDow(f.d)}）</div>`; }
+    html += `<button type="button" class="fd" data-fd="${i}"><span class="ic ${f.icc}">${f.ic}</span><span class="bd"><div class="tt">${esc(f.tt)}</div><div class="ds">${f.ds}</div>${f.am ? `<div class="am ${f.cls}">${HM.hide ? '¥＊＊＊＊' : f.am}</div>` : ''}${f.am2 && !HM.hide ? `<div class="am2">${f.am2}</div>` : ''}</span></button>`;
+  });
+  box.innerHTML = (html || '<div class="sub" style="margin-top:6px;">最近30日のお知らせはありません。</div>') +
+    (out.length > 8 ? `<button type="button" class="btn outline small" id="hmFeedMore" style="width:100%;margin-top:10px;">${HM.feedAll ? '少なく表示' : 'もっと見る（' + (out.length - 8) + '件）'}</button>` : '') +
+    `<div class="note">1件 ${yen(FEED_TH)} 以上の入出金・カード利用、先月より多くなった大項目、週・月のまとめを出しています。</div>`;
+}
+document.getElementById('hmFeed').addEventListener('click', e => {
+  if (e.target.id === 'hmFeedMore') { HM.feedAll = !HM.feedAll; renderFeed(HM.last.items, HM.last.ym); return; }
+  const b = e.target.closest('[data-fd]'); if (!b) return;
+  const f = (HM.feedAll ? HM.feed : HM.feed.slice(0, 8))[Number(b.dataset.fd)];
+  if (f.acc) { if (AC) openAccountSheet(f.acc); return; }
+  if (f.big) { PC.per = 'month'; PC.ym = HM.last.ym; PC.side = 'out'; PC.by = 'big'; PC.mode = 'pie'; showView('pie'); return; }
+  if (f.month) { PC.per = 'month'; PC.ym = f.month; PC.side = 'out'; PC.mode = 'pie'; showView('pie'); return; }
+  if (f.week) { LS.ym = f.week.slice(0, 7); showView('lists'); }
+});
+document.getElementById('hmAssets').addEventListener('click', e => {
+  if (e.target.closest('#hmEye')) { HM.hide = !HM.hide; lsSet('kb_hide', HM.hide ? '1' : ''); renderHomeAssets(); renderHomeKb(); if (HM.last) renderFeed(HM.last.items, HM.last.ym); return; }
+  showView('assets');
+});
+document.getElementById('hmShort').addEventListener('click', e => {
+  const b = e.target.closest('[data-go]'); if (!b) return;
+  const g = b.dataset.go;
+  if (g === 'input') { endEdit(); showView('input'); return; }
+  if (g === 'pie') { PC.mode = 'pie'; showView('pie'); return; }
+  if (g === 'monthly') { PC.mode = 'monthly'; showView('pie'); return; }
+  showView(g);
+});
+async function openPie(){
+  if (!PC.ym) PC.ym = (LAST_SUM && LAST_SUM.yyyymm) || localToday().slice(0, 7);
+  pcHead(); pcMode(PC.mode || 'pie');
+}
+function pcHead(){
+  document.querySelectorAll('#pcPer button').forEach(b => b.classList.toggle('on', b.dataset.p === PC.per));
+  document.querySelectorAll('#pcSide button').forEach(b => b.classList.toggle('on', b.dataset.s === PC.side));
+  document.getElementById('pcBy').innerHTML = PC_BY[PC.side].map(([k, t]) => `<button type="button" data-by="${k}" class="${k === PC.by ? 'on' : ''}">${t}</button>`).join('');
+  document.getElementById('pcYm').textContent = pcRange(PC.per, PC.ym).label;
+  const cur = localToday().slice(0, 7);
+  document.getElementById('pcNext').disabled = PC.per === 'year' ? PC.ym.slice(0, 4) >= cur.slice(0, 4) : PC.ym >= cur;
+}
+async function loadPie(){
+  const err = document.getElementById('pcErr'); err.textContent = '';
+  const my = ++PC.seq, r = pcRange(PC.per, PC.ym);
+  document.getElementById('pcChart').innerHTML = '<div class="sub">読み込み中…</div>';
+  try {
+    await ensureAccounts();
+    const items = await pcFetch(r.from, r.to);
+    if (my !== PC.seq) return;
+    PC.data = pcAggregate(items); PC.range = r; renderPie();
+  } catch(e) { if (my === PC.seq) { err.textContent = e.message; document.getElementById('pcChart').innerHTML = ''; } }
+}
+// ---- スマホの家計簿（v1.25）：中項目表示・月／年の切り替え ----
+let PC_SUB = lsGet('kb_pcsub') !== '0';
+function catIcon(name, side){
+  if (side === 'in') return ['¥', null];
+  const map = [[/食|外食|カフェ|飲/, '🍴'], [/交通|電車|バス|タクシー/, '🚆'], [/車|ガソリン|駐車|高速/, '🚗'], [/日用|ドラッグ|消耗/, '🧴'], [/医療|健康|薬|病院/, '✚'],
+    [/趣味|娯楽|レジャー|旅行/, '★'], [/通信|携帯|スマホ|ネット/, '📡'], [/住|家賃|光熱|電気|水道|ガス/, '🏠'], [/衣|美容|服/, '👕'], [/税|社会/, '🏛'], [/保険/, '☂'],
+    [/交際|会議|贈/, '👥'], [/教養|教育|書籍|本/, '📘'], [/現金|カード/, '💴'], [/特別/, '🎁'], [/未分類/, '?']];
+  const h = map.find(m => m[0].test(name)); return [h ? h[1] : '●', null];
+}
+function renderPieMobile(){
+  const box = document.getElementById('pcMob'), d = PC.data; if (!d) return;
+  const cur = localToday().slice(0, 7), yr = PC.per === 'year';
+  const prev = yr ? (Number(PC.ym.slice(0, 4)) - 1) + PC.ym.slice(4) : shiftYm(PC.ym, -1), next = yr ? (Number(PC.ym.slice(0, 4)) + 1) + PC.ym.slice(4) : shiftYm(PC.ym, 1);
+  const lab = (ym, full) => yr ? `${ym.slice(0, 4)}年1月1日〜` : full ? `${ym.slice(0, 4)}年${Number(ym.slice(5))}月1日〜` : `${Number(ym.slice(5))}月1日〜`;
+  const nextOff = yr ? next.slice(0, 4) > cur.slice(0, 4) : next > cur;
+  const sum = r => r.reduce((s, x) => s + x.v, 0), tin = sum(d.in), tout = sum(d.out), bal = tin - tout;
+  const side = PC.side, rows = side === 'out' ? d.out : d.in, G = pcGroups(rows, side, PC.by === 'acc' ? 'big' : PC.by), tot = G.groups.reduce((s, g) => s + g.v, 0);
+  const chart = tot ? pieSvg(G, 160, '') : `<svg width="160" height="160" viewBox="0 0 160 160"><circle cx="80" cy="80" r="62" fill="none" stroke="#e6e9ee" stroke-width="30"/></svg>`;
+  const list = G.groups.map(g => { const [ic] = catIcon(g.name, side);
+    const solo = g.accs.length === 1 && g.accs[0].name === g.name;
+    return `<button type="button" class="pm-row" ${solo ? `data-pmacc="${esc(g.accs[0].id)}"` : ''}><span class="ci" style="background:${g.color}">${ic}</span><span class="nm">${esc(g.name)}</span><span class="am">¥${g.v.toLocaleString()}<small>${(g.v / tot * 100).toFixed(2)}%</small></span></button>` +
+      (PC_SUB ? g.accs.map(a => `<button type="button" class="pm-row sub" data-pmacc="${esc(a.id)}"><span class="dot"><i style="background:${g.color}"></i></span><span class="nm">${esc(a.name)}</span><span class="am">¥${a.v.toLocaleString()}</span></button>`).join('') : ''); }).join('');
+  box.innerHTML = `<div class="mh" style="justify-content:flex-end;gap:14px;">
+      <label class="tg">中項目表示<input type="checkbox" id="pmSubTg"${PC_SUB ? ' checked' : ''}></label>
+      <button type="button" class="perbtn" id="pmPerBtn" aria-label="${yr ? '年' : '月'}の表示（押すと${yr ? '月' : '年'}に切り替え）" title="押すと${yr ? '月' : '年'}の表示に切り替え">${yr ? '年' : '月'}<small>${yr ? '月' : '年'}</small></button></div>
+    <div class="mtabs"><button type="button" data-pmym="${prev}">${lab(prev)}</button><button type="button" class="on">${lab(PC.ym, true)}</button><button type="button" data-pmym="${next}"${nextOff ? ' disabled' : ''}>${lab(next)}</button></div>
+    <div class="pmpill"><button type="button" data-pms="out" class="${side === 'out' ? 'on' : ''}">支出</button><button type="button" data-pms="in" class="${side === 'in' ? 'on' : ''}">収入</button></div>
+    <div class="hm-kb"><div class="pc-chart" style="margin:0;">${chart}</div>
+      <div class="rows"><div><span>収入</span><b style="color:var(--accent);">¥${tin.toLocaleString()}</b></div><div><span>支出</span><b class="minus">¥${tout.toLocaleString()}</b></div><div><span>収支</span><b>¥${bal.toLocaleString()}</b></div></div></div>
+    <div style="margin-top:10px;">${list || `<div class="sub" style="text-align:center;margin:30px 0;">この期間の${side === 'out' ? '支出' : '収入'}はありません</div>`}</div>
+    <div class="note">項目をタップすると、その期間の伝票の一覧を見られます。大項目は科目の編集画面で決められます。</div>`;
+  let sx = null; const g = box.querySelector('.hm-kb');
+  g.addEventListener('touchstart', ev => { sx = ev.touches[0].clientX; }, { passive: true });
+  g.addEventListener('touchend', ev => { if (sx === null) return; const dx = ev.changedTouches[0].clientX - sx; sx = null; if (Math.abs(dx) > 60) { const t = dx < 0 ? next : prev; if (dx > 0 || !nextOff) { PC.ym = t; pcHead(); loadPie(); } } });
+}
+document.getElementById('pcMob').addEventListener('click', e => {
+  if (e.target.closest('#pmPerBtn')) { PC.per = PC.per === 'year' ? 'month' : 'year'; pcHead(); loadPie(); return; }
+  const t = e.target.closest('[data-pmym]'); if (t && !t.disabled) { PC.ym = t.dataset.pmym; pcHead(); loadPie(); return; }
+  const s2 = e.target.closest('[data-pms]'); if (s2) { PC.side = s2.dataset.pms; pcHead(); renderPie(); return; }
+  const a = e.target.closest('[data-pmacc]'); if (a) pcOpenEntries(a.dataset.pmacc);
+});
+document.getElementById('pcMob').addEventListener('change', e => { if (e.target.id === 'pmSubTg') { PC_SUB = e.target.checked; lsSet('kb_pcsub', PC_SUB ? '1' : '0'); renderPieMobile(); } });
+window.matchMedia('(max-width:640px)').addEventListener('change', () => { if (!document.getElementById('view-pie').classList.contains('hidden') && PC.data) renderPie(); });
+
+function renderPie(){
+  const mob = isMobile();
+  document.getElementById('view-pie').classList.toggle('mob', mob);
+  if (mob) return renderPieMobile();
+  const d = PC.data, sum = rows => rows.reduce((s, x) => s + x.v, 0);
+  const tin = sum(d.in), tout = sum(d.out), bal = tin - tout;
+  document.getElementById('pcSum').innerHTML = `<div class="pc-sum"><div><div class="k">収入</div><b>${yen(tin)}</b></div><i>−</i><div><div class="k">支出</div><b>${yen(tout)}</b></div><i>＝</i><div><div class="k">収支</div><b class="${bal < 0 ? 'minus' : 'plus'}">${bal < 0 ? '' : '+'}${yen(bal)}</b></div></div>`;
+  const rows = PC.side === 'out' ? d.out : d.in, G = pcGroups(rows, PC.side, PC.by), tot = G.groups.reduce((s, g) => s + g.v, 0);
+  const label = PC.side === 'out' ? '支出' : '収入';
+  document.getElementById('pcTotal').textContent = label + 'の合計：' + yen(tot);
+  if (!tot) {
+    document.getElementById('pcChart').innerHTML = `<div class="sub" style="padding:30px 0;">この期間の${label}はありません。</div>`;
+    document.getElementById('pcTable').innerHTML = ''; document.getElementById('pcNote').innerHTML = ''; return;
+  }
+  document.getElementById('pcChart').innerHTML = pieSvg(G, 270, `<span>${label}の合計</span><b>${yen(tot)}</b>`);
+  // ひとことで割合
+  let note = '';
+  if (PC.side === 'out') {
+    const fixed = rows.filter(x => FIXED_KINDS.indexOf(x.kind) >= 0 && x.v > 0).reduce((s, x) => s + x.v, 0);
+    const biz = rows.filter(x => x.seg === '事業用' && x.v > 0).reduce((s, x) => s + x.v, 0);
+    note = `固定費（毎月固定費・年払い・ローン）<b>${pct1(fixed / tot)}</b>　変動費 <b>${pct1(1 - fixed / tot)}</b><br>家計 <b>${pct1(1 - biz / tot)}</b>　事業用 <b>${pct1(biz / tot)}</b>` + (tin > 0 ? `<br>収入に対する支出の割合 <b>${pct1(tout / tin)}</b>` : '');
+  } else {
+    const biz = rows.filter(x => x.seg === '事業用' && x.v > 0).reduce((s, x) => s + x.v, 0);
+    note = `家計 <b>${pct1(1 - biz / tot)}</b>　事業用 <b>${pct1(biz / tot)}</b>`;
+  }
+  if (G.neg.length) note += '<br><span class="minus">返金のほうが多い科目：' + G.neg.map(a => esc(a.name) + ' ' + yen(a.v)).join('、') + '（グラフには入れていません）</span>';
+  document.getElementById('pcNote').innerHTML = note;
+  const bar = (v, c) => `<div class="pc-bar"><i style="width:${Math.max(1, v / tot * 100)}%;background:${c}"></i></div>`;
+  const accRow = (a, c, indent) => `<tr class="a" data-acc="${esc(a.id)}"><td>${indent ? '' : `<span class="sw" style="background:${c}"></span>`}${esc(a.name)} <span class="sub">›</span>${bar(a.v, c)}</td><td class="n">${yen(a.v)}</td><td class="n">${pct1(a.v / tot)}</td></tr>`;
+  const body = G.flat
+    ? G.groups.map(g => g.other ? `<tr class="g"><td><span class="sw" style="background:${g.color}"></span>${esc(g.name)}</td><td class="n">${yen(g.v)}</td><td class="n">${pct1(g.v / tot)}</td></tr>` + g.accs.map(a => accRow(a, g.color, true)).join('') : accRow(g.accs[0], g.color, false)).join('')
+    : G.groups.map(g => PC.by === 'big' && g.accs.length === 1 && g.accs[0].name === g.name ? accRow(g.accs[0], g.color, false).replace('<tr class="a"', '<tr class="a solo"')      // 大項目が科目1つだけ（同じ名前）のときは1行
+      : `<tr class="g"><td><span class="sw" style="background:${g.color}"></span>${esc(g.name)} 合計</td><td class="n">${yen(g.v)}</td><td class="n">${pct1(g.v / tot)}</td></tr>` + g.accs.map(a => accRow(a, g.color, true)).join('')).join('');
+  const unset = PC.by === 'big' ? rows.filter(r => r.v > 0 && r.big === r.name).length : 0;
+  document.getElementById('pcTable').innerHTML = `<table class="pc"><thead><tr><th>項目</th><th class="n">金額</th><th class="n">割合</th></tr></thead><tbody>${body}<tr class="g"><td>合計</td><td class="n">${yen(tot)}</td><td class="n">100%</td></tr></tbody></table>` +
+    (unset ? `<div class="note" style="line-height:1.6;">大項目を決めていない科目は、科目の名前のまま1行で出しています。「外食」「食料品」を「食費」にまとめるなど、科目の編集画面の「大項目」で決められます（口座タブ › 収入・支出の科目）。</div>` : '');
+}
+// ---- 月次推移（v1.25）：月ごとに 支出（積み上げ）と 収入 の棒を並べる ----
+const PM = { end: '', months: 7 };
+const PC_INCOME_COLOR = '#2f4b6e';   // 収入：支出の色（明るい色）と見分けやすい濃い紺
+function pcMode(m){
+  PC.mode = m;
+  document.querySelectorAll('#pcMode button').forEach(b => b.classList.toggle('on', b.dataset.m === m));
+  document.getElementById('pcPieWrap').classList.toggle('hidden', m !== 'pie');
+  document.getElementById('pcMonthly').classList.toggle('hidden', m !== 'monthly');
+  if (m === 'monthly') loadMonthly(); else loadPie();
+}
+async function loadMonthly(){
+  const box = document.getElementById('pcMonthly'), err = document.getElementById('pcErr'); err.textContent = '';
+  if (!PM.end) PM.end = localToday().slice(0, 7);
+  const start = shiftYm(PM.end, -(PM.months - 1)), cur = localToday().slice(0, 7);
+  const byOpts = PC_BY.out.map(([k, t]) => `<button type="button" data-mby="${k}" class="${k === PC.by ? 'on' : ''}">${t}</button>`).join('');
+  box.innerHTML = `<div class="row" style="justify-content:center;gap:12px;margin-top:10px;"><button class="btn small outline" id="pmPrev">‹ 前月</button><b style="text-align:center;">${start.replace('-', '/')} 〜 ${PM.end.replace('-', '/')}</b><button class="btn small outline" id="pmNext"${PM.end >= cur ? ' disabled' : ''}>次月 ›</button></div>
+    <div class="sub" style="margin-top:10px;">支出の色分け</div><div class="seg" id="pmBy" style="margin-top:4px;">${byOpts}</div>
+    <div id="pmChart" class="sub" style="margin-top:8px;">読み込み中…</div>`;
+  const my = ++PC.seq;
+  try {
+    await ensureAccounts();
+    const items = await pcFetch(start, PM.end);
+    if (my !== PC.seq || PC.mode !== 'monthly') return;
+    const months = []; for (let ym = start; ym <= PM.end; ym = shiftYm(ym, 1)) months.push(ym);
+    const per = months.map(ym => pcAggregate(items.filter(e => String(e.date).slice(0, 7) === ym)));
+    renderMonthly(months, per);
+  } catch(e) { if (my === PC.seq) { err.textContent = e.message; document.getElementById('pmChart').innerHTML = ''; } }
+}
+/** 収支リスト：縦＝収入・支出の項目、横＝月（マネーフォワードの月次推移の表） */
+function mxTable(months, per, keyOf, nameOf, by){
+  const incKey = r => by === 'acc' ? r.id : by === 'big' ? r.big : by === 'kind' ? r.kind : r.seg;
+  const sumBy = (list, kf) => { const o = {}; list.forEach(r => { o[kf(r)] = (o[kf(r)] || 0) + r.v; }); return o; };
+  const outM = per.map(p => sumBy(p.out, keyOf)), inM = per.map(p => sumBy(p.in, incKey));
+  const inName = {}; per.forEach(p => p.in.forEach(r => { inName[incKey(r)] = by === 'acc' ? r.name : incKey(r); }));
+  const keysOf = (arr, order) => { const t = {}; arr.forEach(m => Object.keys(m).forEach(k => { t[k] = (t[k] || 0) + m[k]; }));
+    let ks = Object.keys(t).filter(k => t[k] !== 0);
+    if (by === 'kind') ks.sort((a, b) => (order.indexOf(a) + 1 || 99) - (order.indexOf(b) + 1 || 99)); else ks.sort((a, b) => t[b] - t[a]);
+    return ks; };
+  const ok = keysOf(outM, KIND_ORDER.out), ik = keysOf(inM, KIND_ORDER.in);
+  const td = v => `<td class="${v ? (v < 0 ? 'minus' : '') : 'z'}">${yen(v || 0)}</td>`;
+  const tin = inM.map(m => Object.values(m).reduce((s, v) => s + v, 0)), tout = outM.map(m => Object.values(m).reduce((s, v) => s + v, 0));
+  const head = `<tr><th></th>${months.map(ym => `<th data-pm="${ym}" style="cursor:pointer;color:var(--accent);">${esc(ym.replace('-', '/'))}</th>`).join('')}<th>合計</th><th>月平均</th></tr>`;
+  const row = (label, vals, cls) => { const t = vals.reduce((s, v) => s + (v || 0), 0); return `<tr class="${cls || ''}"><td>${label}</td>${vals.map(td).join('')}${td(t)}${td(Math.round(t / vals.length))}</tr>`; };
+  return `<div class="hist-wrap"><table class="mx"><thead>${head}</thead><tbody>
+    ${row('収入合計', tin, 'inc')}${ik.map(k => row('　' + esc(inName[k] || k), inM.map(m => m[k] || 0))).join('')}
+    ${row('支出合計', tout, 'exp')}${ok.map(k => row('　' + esc(nameOf[k] || k), outM.map(m => m[k] || 0))).join('')}
+    ${row('収支合計', tin.map((v, i) => v - tout[i]), 'bal')}
+  </tbody></table></div>`;
+}
+function renderMonthly(months, per){
+  const el = document.getElementById('pmChart'), by = PC.by;
+  const keyOf = r => by === 'acc' ? r.id : by === 'big' ? r.big : by === 'kind' ? r.kind : r.seg;
+  const nameOf = {};
+  per.forEach(p => p.out.forEach(r => { nameOf[keyOf(r)] = by === 'acc' ? r.name : keyOf(r); }));
+  // 色：期間全体の合計で多い順に7つ＋その他（月が変わっても同じ科目は同じ色）
+  const tot = {}; per.forEach(p => p.out.forEach(r => { tot[keyOf(r)] = (tot[keyOf(r)] || 0) + r.v; }));
+  let keys = Object.keys(tot).filter(k => tot[k] > 0);
+  if (by === 'kind') keys.sort((a, b) => (KIND_ORDER.out.indexOf(a) + 1 || 99) - (KIND_ORDER.out.indexOf(b) + 1 || 99));
+  else if (by === 'seg') keys.sort((a, b) => (a === '家計' ? 0 : 1) - (b === '家計' ? 0 : 1));
+  else keys.sort((a, b) => tot[b] - tot[a]);
+  const top = keys.length > 8 ? keys.slice(0, 7) : keys, rest = keys.length > 8 ? keys.slice(7) : [];
+  const cats = top.map((k, i) => ({ k, name: nameOf[k], color: PC_COLORS[i] })).concat(rest.length ? [{ k: '__other', name: 'その他（' + rest.length + '）', color: 'var(--pc-other)', keys: rest }] : []);
+  const cell = months.map((ym, i) => {
+    const m = {}; per[i].out.forEach(r => { const k = keyOf(r); const c = top.indexOf(k) >= 0 ? k : rest.indexOf(k) >= 0 ? '__other' : null; if (c) m[c] = (m[c] || 0) + r.v; });
+    const out = cats.reduce((s, c) => s + Math.max(0, m[c.k] || 0), 0), inc = per[i].in.reduce((s, r) => s + r.v, 0);
+    const outAll = per[i].out.reduce((s, r) => s + r.v, 0);
+    return { ym, m, out, outAll, inc };
+  });
+  const W = Math.max(300, el.clientWidth || 340), H = 280, L = 52, R = 8, T = 12, B = 28, n = months.length;
+  const ticks = niceTicks(0, Math.max(1000, ...cell.map(c => Math.max(c.out, c.inc))), 4), hi = ticks[ticks.length - 1];
+  const y = v => T + (hi - v) * (H - T - B) / hi, slot = (W - L - R) / n, bw = Math.min(34, slot * 0.36);
+  const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#c8ced8' : '#eef1f5'}"/><text x="${L - 6}" y="${y(v) + 3}" font-size="10" text-anchor="end" fill="var(--sub)">${yenShort(v)}</text>`).join('');
+  const bars = cell.map((c, i) => {
+    const cx = L + slot * i + slot / 2, xo = cx - bw - 1, xi = cx + 1;
+    let base = 0;
+    const segs = cats.map(ct => { const v = Math.max(0, c.m[ct.k] || 0); if (!v) return ''; const y0 = y(base), y1 = y(base + v); base += v;
+      const h = Math.max(0.5, y0 - y1 - 1.5);                         // 区切りに少しすきま
+      return `<rect x="${xo}" y="${y1}" width="${bw}" height="${h}" style="fill:${ct.color}"/>`; }).join('');
+    const inc = c.inc > 0 ? `<rect x="${xi}" y="${y(c.inc)}" width="${bw}" height="${y(0) - y(c.inc)}" rx="3" style="fill:${PC_INCOME_COLOR}"/>` : '';
+    return segs + inc + `<text x="${cx}" y="${H - 9}" font-size="10" text-anchor="middle" fill="var(--sub)">${esc(c.ym.slice(2).replace('-', '/'))}</text>`;
+  }).join('');
+  const legend = cats.map(c => `<span><span class="sw" style="background:${c.color}"></span>${esc(c.name)}</span>`).join('') + `<span><span class="sw" style="background:${PC_INCOME_COLOR}"></span>収入</span>`;
+  const sumIn = cell.reduce((s, c) => s + c.inc, 0), sumOut = cell.reduce((s, c) => s + c.outAll, 0);
+  el.innerHTML = `<div class="legend">${legend}</div>
+    <div class="mbar"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="月ごとの収入と支出">${grid}${bars}<g class="hov"></g><rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg><div class="tip hidden"></div></div>
+    <div class="sub" style="margin-top:2px;">各月の左＝支出（色分け）、右＝収入</div>
+    <div class="sec" style="margin-top:16px;">収支リスト</div>${mxTable(months, per, keyOf, nameOf, by)}
+    <div class="note" style="line-height:1.6;">月の見出しをタップすると、その月の円グラフ（内訳）を開きます。表は横に動かせます。支出は費用の科目の合計から返金を引いた額、収入は収益の科目の合計です（振替は入りません）。</div>`;
+  const svg = el.querySelector('svg'), hov = el.querySelector('.hov'), tip = el.querySelector('.tip'), wrap = el.querySelector('.mbar');
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, Math.floor((px - L) / slot))), c = cell[i];
+    hov.innerHTML = `<rect x="${L + slot * i}" y="${T}" width="${slot}" height="${H - T - B}" fill="#1d2433" fill-opacity=".06"/>`;
+    tip.innerHTML = `<b>${esc(c.ym.replace('-', '年'))}月</b><div>収入 ${yen(c.inc)}</div><div>支出 ${yen(c.outAll)}</div>` +
+      cats.filter(ct => c.m[ct.k] > 0).slice().reverse().map(ct => `<div style="padding-left:6px;"><span class="sw" style="background:${ct.color}"></span>${esc(ct.name)} ${yen(c.m[ct.k])}</div>`).join('') +
+      `<div style="border-top:1px solid rgba(255,255,255,.3);margin-top:3px;">収支 ${signYen(c.inc - c.outAll)}</div>`;
+    tip.classList.remove('hidden');
+    const tx = (L + slot * i + slot / 2) * r.width / W;
+    tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, tx > r.width / 2 ? tx - tip.offsetWidth - 12 : tx + 12)) + 'px';
+  };
+  svg.addEventListener('pointermove', show); svg.addEventListener('click', show);
+  wrap.addEventListener('pointerleave', () => { hov.innerHTML = ''; tip.classList.add('hidden'); });
+}
+document.getElementById('pcMode').addEventListener('click', e => { const b = e.target.closest('button[data-m]'); if (b && b.dataset.m !== PC.mode) pcMode(b.dataset.m); });
+document.getElementById('pcMonthly').addEventListener('click', e => {
+  if (e.target.id === 'pmPrev') { PM.end = shiftYm(PM.end, -1); loadMonthly(); return; }
+  if (e.target.id === 'pmNext') { PM.end = shiftYm(PM.end, 1); loadMonthly(); return; }
+  const b = e.target.closest('[data-mby]'); if (b) { PC.by = b.dataset.mby; loadMonthly(); return; }
+  const tr = e.target.closest('[data-pm]'); if (tr) { PC.per = 'month'; PC.ym = tr.dataset.pm; PC.side = 'out'; pcHead(); pcMode('pie'); }
+});
+document.getElementById('pcOpen').onclick = () => showView('pie');
+document.getElementById('pcInput').onclick = () => { endEdit(); showView('input'); };
+document.getElementById('pcBack').onclick = () => showView('summary');
+document.getElementById('pcPer').addEventListener('click', e => {
+  const b = e.target.closest('button[data-p]'); if (!b || b.dataset.p === PC.per) return;
+  PC.per = b.dataset.p; pcHead(); loadPie();
+});
+document.getElementById('pcSide').addEventListener('click', e => {
+  const b = e.target.closest('button[data-s]'); if (!b || b.dataset.s === PC.side) return;
+  PC.side = b.dataset.s; pcHead(); renderPie();
+});
+document.getElementById('pcBy').addEventListener('click', e => {
+  const b = e.target.closest('button[data-by]'); if (!b) return;
+  PC.by = b.dataset.by; pcHead(); renderPie();
+});
+document.getElementById('pcPrev').onclick = () => { PC.ym = PC.per === 'year' ? (Number(PC.ym.slice(0, 4)) - 1) + PC.ym.slice(4) : shiftYm(PC.ym, -1); pcHead(); loadPie(); };
+document.getElementById('pcNext').onclick = () => { PC.ym = PC.per === 'year' ? (Number(PC.ym.slice(0, 4)) + 1) + PC.ym.slice(4) : shiftYm(PC.ym, 1); pcHead(); loadPie(); };
+// グラフ：指を置く・マウスを乗せると、名前と金額を出す
+function pcTip(e){
+  const chart = e.target.closest('.pc-chart'); if (!chart) return;
+  let tip = chart.querySelector('.pc-tip');
+  const p = e.target.closest('path[data-tip]');
+  if (!p) { if (tip) tip.remove(); return; }
+  if (!tip) { tip = document.createElement('div'); tip.className = 'pc-tip'; chart.appendChild(tip); }
+  tip.textContent = p.dataset.tip;
+  const r = chart.getBoundingClientRect();
+  const x = Math.min(Math.max(8, e.clientX - r.left + 12), r.width - tip.offsetWidth - 8);
+  tip.style.left = x + 'px'; tip.style.top = Math.max(0, e.clientY - r.top - 36) + 'px';
+}
+document.addEventListener('pointermove', pcTip);
+document.addEventListener('pointerleave', () => document.querySelectorAll('.pc-tip').forEach(t => t.remove()));
+// 科目をタップ → その期間の伝票の一覧
+function pcOpenEntries(id){
+  const a = accById()[id]; if (!a || !PC.range) return;
+  document.getElementById('lsQ').value = a.勘定科目名;
+  document.getElementById('lsFrom').value = PC.range.from; document.getElementById('lsTo').value = PC.range.to;
+  showView('lists', { kind: 'entries' });
+}
+document.getElementById('view-pie').addEventListener('click', e => {
+  const t = e.target.closest('tr[data-acc]'); if (t) return pcOpenEntries(t.dataset.acc);
+  const p = e.target.closest('path[data-acc]'); if (p && e.pointerType === 'mouse') pcOpenEntries(p.dataset.acc);
+});
+document.getElementById('pcHome').addEventListener('click', e => { if (e.target.closest('svg') || e.target.closest('.hm-kb')) { PC.mode = 'pie'; showView('pie'); } });
+
+// ---- 資産の分析（v1.25）：マネーフォワードの「資産」画面のような4つのタブ ----
+/* 資産内訳：資産のグループ（銀行・現金・電子マネー…）ごとの円グラフと表
+ * 資産推移：グループごとの積み上げグラフ。今の残高から、伝票を新しい順にさかのぼって引いて、過去の残高を出す（サーバーの変更なし）
+ * 負債：負債のグループごとの内訳と、口座ごとの残高
+ * バランスシート：資産 ＝ 負債 ＋ 純資産 の棒グラフ */
+const AS = { tab: 'mix', range: '1m', hidden: {}, cache: {} };
+const AS_GCOLOR = { '銀行': 'var(--pc1)', '現金': 'var(--pc3)', '電子マネー・決済': 'var(--pc5)', 'ポイント': 'var(--pc4)', '商品券': 'var(--pc2)', '証券・投資': 'var(--pc6)', '貸し借り（人）': 'var(--pc7)', 'その他の資産': 'var(--pc-other)',
+  'クレジットカード': 'var(--pc8)', '借入': 'var(--pc2)', 'その他の負債': 'var(--pc-other)' };
+const asColor = (g, i) => AS_GCOLOR[g] || ['var(--pc1)', 'var(--pc2)', 'var(--pc3)', 'var(--pc4)', 'var(--pc5)', 'var(--pc6)', 'var(--pc7)', 'var(--pc8)'][i % 8];
+/** グループごとにまとめる（並びは口座タブと同じ） */
+function asGroups(cls){
+  const list = AC.accounts.filter(a => a.分類 === cls), order = (AC.groups || []).concat(cls === '負債' ? LIAB_GROUPS : ASSET_GROUPS);
+  const names = Array.from(new Set(order.filter(g => list.some(a => (a.グループ || 'その他') === g)).concat(list.map(a => a.グループ || 'その他'))));
+  const used = new Set(names.map(g => AS_GCOLOR[g]).filter(Boolean)), spare = ['var(--pc1)', 'var(--pc2)', 'var(--pc3)', 'var(--pc4)', 'var(--pc5)', 'var(--pc6)', 'var(--pc7)', 'var(--pc8)'].filter(c => !used.has(c));
+  return names.map(g => { const accs = list.filter(a => (a.グループ || 'その他') === g);      // 決まった色がないグループは、まだ使っていない色から順に
+    return { name: g, color: AS_GCOLOR[g] || spare.shift() || 'var(--pc-other)', accs, v: accs.reduce((s, a) => s + a.残高, 0) }; });
+}
+// ---- スマホの資産（v1.25）：資産／負債の切り替え、1ヶ月前比・前日比、円グラフ・積み上げ・折れ線 ----
+const AM = { kind: '資産', chart: 'pie', range: '1m', m1: null };
+function amCmp(cur, old){
+  const d = cur - old, p = old ? d / Math.abs(old) : 0;
+  return `<span class="${d < 0 ? 'minus' : d > 0 ? 'plus' : ''}">¥${d.toLocaleString()} (${(p * 100).toFixed(1)}%)</span> ${d < 0 ? '↘' : d > 0 ? '↗' : '→'}`;
+}
+async function renderAssetsMobile(){
+  const box = document.getElementById('asMob'), liab = AM.kind === '負債';
+  const G = liab ? asGroups('負債') : asGroups('資産'), t = AC.totals, total = liab ? t.liabilities : t.assets;
+  box.innerHTML = `<div class="am-top"><select id="amKind" aria-label="資産・負債"><option${liab ? '' : ' selected'}>資産</option><option${liab ? ' selected' : ''}>負債</option></select>
+      <div class="tot"><b class="${liab ? 'minus' : ''}">${liab ? '¥-' + total.toLocaleString() : '¥' + total.toLocaleString()}</b><div id="amM1">1ヶ月前比：計算中…</div><div id="amD1">前日比：計算中…</div></div></div>
+    <div class="am-ctl"><div class="ct" role="group" aria-label="グラフの種類">
+      <button type="button" data-amc="pie" class="${AM.chart === 'pie' ? 'on' : ''}" aria-label="円グラフ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3v9h9"/></svg></button><button type="button" data-amc="area" class="${AM.chart === 'area' ? 'on' : ''}" aria-label="積み上げグラフ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18"/><path d="M3 17l5-6 4 4 4-6 5 5v6H3z"/></svg></button><button type="button" data-amc="line" class="${AM.chart === 'line' ? 'on' : ''}" aria-label="折れ線グラフ"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 17l5-6 4 4 8-9"/></svg></button></div>
+      ${AM.chart === 'pie' ? '' : `<select id="amRange" aria-label="期間">${AS_RANGES.map(([k, l]) => `<option value="${k}"${k === AM.range ? ' selected' : ''}>${l}</option>`).join('')}</select>`}</div>
+    <div id="amChart" style="margin-top:10px;" class="sub">読み込み中…</div>
+    <div id="amList"></div>
+    <div class="note">グループをタップすると、口座ごとの残高を見られます。過去の残高は、今の残高から伝票の動きをさかのぼって計算しています。</div>`;
+  try {
+    // 1ヶ月前比・前日比（毎日の残高から）
+    if (!AM.m1) AM.m1 = await asSnap('1m');
+    const sn = AM.m1.snap, n = sn.length, key = liab ? '__liab' : '__assets';
+    const today = sn[n - 1], yday = sn[Math.max(0, n - 2)], first = sn[0];
+    const sign = v => liab ? -v : v;
+    document.getElementById('amM1').innerHTML = '1ヶ月前比：' + amCmp(sign(today[key]), sign(first[key]));
+    document.getElementById('amD1').innerHTML = '前日比：' + amCmp(sign(today[key]), sign(yday[key]));
+    const gk = g => liab ? 'L:' + g.name : g.name;
+    const pos = G.filter(g => g.v > 0), tot = pos.reduce((s, g) => s + g.v, 0);
+    document.getElementById('amList').innerHTML = G.map(g => { const d = (today[gk(g)] || 0) - (yday[gk(g)] || 0);
+      return `<button type="button" class="am-g" data-amg="${esc(g.name)}"><span class="sw" style="background:${g.color};width:16px;height:16px;border-radius:99px;"></span><span class="nm">${esc(g.name)}</span>
+        <span class="v"><b class="${g.v < 0 ? 'minus' : ''}">${liab ? '¥-' : '¥'}${g.v.toLocaleString()}</b><div>割合：${tot > 0 && g.v > 0 ? (g.v / tot * 100).toFixed(1) + '%' : '－'}</div><div>前日比：${amCmp(sign(today[gk(g)] || 0), sign(yday[gk(g)] || 0))}</div></span></button>`; }).join('') || `<div class="sub" style="margin:20px 0;text-align:center;">${AM.kind}の口座はありません</div>`;
+    // グラフ
+    const el = document.getElementById('amChart');
+    if (AM.chart === 'pie') {
+      el.innerHTML = tot > 0 ? `<div class="pc-chart">${pieFullSvg(pos.map(g => ({ name: g.name, v: g.v, color: g.color })), 260)}</div>` : '<div class="sub">プラスの残高がありません</div>';
+      return;
+    }
+    const S = AM.range === '1m' ? AM.m1 : await asSnap(AM.range);
+    if (AM.chart === 'area') {
+      stackChart(el, S.pts, S.labels, G.map(g => ({ name: g.name, color: g.color, values: S.snap.map(r => r[gk(g)] || 0) })), S.snap, true);
+    } else {
+      lineChart(el, S.labels, [{ name: liab ? '負債の合計' : '資産の合計', color: liab ? 'var(--pc8)' : '#e07b00', values: S.snap.map(r => r[key]) }]);
+    }
+  } catch(e) { document.getElementById('amChart').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+document.getElementById('asMob').addEventListener('change', e => {
+  if (e.target.id === 'amKind') { AM.kind = e.target.value; renderAssetsMobile(); }
+  if (e.target.id === 'amRange') { AM.range = e.target.value; renderAssetsMobile(); }
+});
+document.getElementById('asMob').addEventListener('click', e => {
+  const c = e.target.closest('[data-amc]'); if (c) { AM.chart = c.dataset.amc; renderAssetsMobile(); return; }
+  const g = e.target.closest('[data-amg]'); if (g) {
+    const G = (AM.kind === '負債' ? asGroups('負債') : asGroups('資産')).find(x => x.name === g.dataset.amg); if (!G) return;
+    openSheet(G.name, `<div class="big">${yen(G.v)}</div>` + G.accs.slice().sort((a, b) => b.残高 - a.残高).map(a => `<button type="button" class="ent" data-as-acc="${esc(a.勘定科目ID)}" style="width:100%;border:none;border-bottom:1px solid var(--line);background:none;font:inherit;text-align:left;cursor:pointer;"><span>${esc(a.勘定科目名)}</span><b class="amt ${a.残高 < 0 ? 'minus' : ''}">${yen(a.残高)}</b></button>`).join('') + '<div class="note">口座をタップすると、残高の修正・入出金の履歴が見られます。</div>');
+  }
+});
+document.getElementById('shBody').addEventListener('click', e => { const a = e.target.closest('[data-as-acc]'); if (a && document.getElementById('view-assets').classList.contains('mob')) { closeSheet(); setTimeout(() => openAccountSheet(a.dataset.asAcc), 50); } });
+window.matchMedia('(max-width:640px)').addEventListener('change', () => { if (!document.getElementById('view-assets').classList.contains('hidden') && AC) renderAssets(); });
+
+async function openAssets(){
+  AM.m1 = null;
+  document.getElementById('asErr').textContent = '';
+  document.getElementById('asBody').innerHTML = '<div class="sub">読み込み中…</div>';
+  try { AC = await rpc('getAccountBalances', []); await ensureAccounts(); renderAssets(); }   // 開くたびに最新の残高
+  catch(e) { document.getElementById('asErr').textContent = e.message; }
+}
+function renderAssets(){
+  const mob = isMobile();
+  document.getElementById('view-assets').classList.toggle('mob', mob);
+  document.querySelector('#asTabs button[data-t="mix"]').textContent = mob ? '推移・内訳' : '資産内訳';
+  if (mob && AS.tab === 'mix') { document.querySelectorAll('#asTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === 'mix')); renderAssetsMobile(); return; }
+  document.getElementById('view-assets').classList.remove('mob');
+  document.querySelectorAll('#asTabs button').forEach(b => b.classList.toggle('on', b.dataset.t === AS.tab));
+  const body = document.getElementById('asBody'), t = AC.totals;
+  const asOf = `<div class="note">${esc(AC.asOf)} 時点。初期残高と入力した伝票から計算しています。</div>`;
+  if (AS.tab === 'mix') return asMix(body, t, asOf);
+  if (AS.tab === 'liab') return asLiab(body, t, asOf);
+  if (AS.tab === 'bs') return asBs(body, t, asOf);
+  return asTrend(body);
+}
+function asTableHtml(G, tot){
+  return G.map(g => `<details class="as-grp"><summary><span><span class="sw" style="background:${g.color}"></span>${esc(g.name)}</span><span class="n ${g.v < 0 ? 'minus' : ''}">${yen(g.v)}</span><span class="n">${tot > 0 && g.v > 0 ? pct1(g.v / tot) : '－'}</span></summary>
+    ${g.accs.slice().sort((a, b) => b.残高 - a.残高).map(a => `<div class="as-acc"><button type="button" data-as-acc="${esc(a.勘定科目ID)}">${esc(a.勘定科目名)}</button><span class="n ${a.残高 < 0 ? 'minus' : ''}">${yen(a.残高)}</span><span class="n">${tot > 0 && a.残高 > 0 ? pct1(a.残高 / tot) : '－'}</span></div>`).join('')}</details>`).join('');
+}
+/** 名前入りの円グラフ（パイ）。割合が6%以上の切れ目に名前を出す */
+function pieFullSvg(parts, size){
+  const tot = parts.reduce((s, p) => s + p.v, 0), c = size / 2, R = size / 2 - 2;
+  let a = 0, out = '', labs = '';
+  parts.forEach(p => {
+    const a1 = a + p.v / tot * Math.PI * 2;
+    out += `<path d="${arcPath(c, c, 0.01, R, a, a1)}" style="fill:${p.color}" stroke="#fff" stroke-width="1.5" data-tip="${esc(p.name + '　' + yen(p.v) + '（' + pct1(p.v / tot) + '）')}"></path>`;
+    if (p.v / tot >= 0.06) { const m = (a + a1) / 2, r = R * 0.62; labs += `<text class="pie-lab" x="${(c + r * Math.sin(m)).toFixed(1)}" y="${(c - r * Math.cos(m)).toFixed(1)}" text-anchor="middle" dominant-baseline="middle">${esc(p.name)}</text>`; }
+    a = a1;
+  });
+  return `<svg viewBox="0 0 ${size} ${size}" width="${size}" height="${size}" role="img" aria-label="資産の構成">${out}${labs}</svg>`;
+}
+/** グループごとの詳細表（マネーフォワードの「預金・現金」などの表） */
+function asDetailHtml(G, cls){
+  return G.map(g => `<div class="as-sec" id="as-g-${esc(g.name)}"><h3>${esc(g.name)}</h3><div class="tot">合計：<span class="${g.v < 0 ? 'minus' : ''}">${yen(g.v)}</span></div>
+    <div class="hist-wrap"><table class="dt fx"><colgroup><col><col style="width:24%"><col class="mo" style="width:24%"><col style="width:64px"><col style="width:64px"></colgroup><thead><tr><th>名前</th><th class="n">残高</th><th class="n mo">今月の${cls === '負債' ? '利用／返済' : '入／出'}</th><th class="c">変更</th><th class="c">削除</th></tr></thead><tbody>
+    ${g.accs.map(a => `<tr><td><button type="button" class="linkbtn" style="text-decoration:none;font-size:13px;text-align:left;" data-as-acc="${esc(a.勘定科目ID)}">${esc(a.勘定科目名)}</button>${a.投資フラグ ? ' <span class="pill">投資</span>' : ''}</td>
+      <td class="n ${a.残高 < 0 ? 'minus' : ''}">${yen(a.残高)}</td>
+      <td class="n sub mo">${cls === '負債' ? yen(a.今月の貸方) + '／' + yen(a.今月の借方) : yen(a.今月の借方) + '／' + yen(a.今月の貸方)}</td>
+      <td class="c"><button type="button" class="btn small" data-as-acc="${esc(a.勘定科目ID)}">変更</button></td>
+      <td class="c"><button type="button" class="btn small danger" data-as-del="${esc(a.勘定科目ID)}">削除</button></td></tr>`).join('')}
+    </tbody></table></div></div>`).join('');
+}
+function asSumTable(G, base, jump){
+  return `<table class="dt" style="margin-top:6px;"><tbody>${G.map(g => `<tr><td>${jump ? `<button type="button" class="linkbtn" data-as-jump="${esc(g.name)}"><span class="sw" style="background:${g.color}"></span>${esc(g.name)}</button>` : `<span class="sw" style="background:${g.color}"></span>${esc(g.name)}`}</td><td class="n ${g.v < 0 ? 'minus' : ''}">${yen(g.v)}</td><td class="n">${base > 0 ? pct1(g.v / base) : '－'}</td></tr>`).join('')}</tbody></table>`;
+}
+function asMix(body, t, asOf){
+  const G = asGroups('資産'), pos = G.filter(g => g.v > 0), tot = pos.reduce((s, g) => s + g.v, 0);
+  const neg = AC.accounts.filter(a => a.分類 === '資産' && a.残高 < 0);
+  body.innerHTML = `<div class="row" style="justify-content:flex-end;margin-top:10px;"><button type="button" class="btn small outline" data-as-new="資産">＋ 手入力で資産を追加</button></div>
+    <div class="as-grid" style="margin-top:8px;">
+      <div class="pc-chart">${tot > 0 ? pieFullSvg(pos.map(g => ({ name: g.name, v: g.v, color: g.color })), 250) : '<div class="sub">プラスの資産がありません</div>'}</div>
+      <div><div class="as-total" style="margin-top:0;">資産総額：${yen(t.assets)}</div>
+        <div class="sec" style="margin-top:12px;">資産の内訳</div>${asSumTable(G, t.assets, true)}
+        <div class="sub" style="margin-top:6px;">うち投資（投資フラグの付いた資産）${yen(t.invested)}</div></div>
+    </div>
+    ${neg.length ? `<div class="note" style="line-height:1.6;">マイナスの口座（${neg.map(a => esc(a.勘定科目名) + ' ' + yen(a.残高)).join('、')}）は、円グラフには入れていません（資産総額には入っています）。入力もれ・残高のずれかもしれないので、「変更」で確かめてください。</div>` : ''}
+    ${asDetailHtml(G, '資産')}${asOf}`;
+}
+function asLiab(body, t, asOf){
+  const G = asGroups('負債');
+  const rows = AC.accounts.filter(a => a.分類 === '負債');
+  body.innerHTML = `<div class="as-total ng">負債総額：${yen(t.liabilities)}</div>
+    <div class="row" style="justify-content:space-between;margin-top:12px;"><div class="sec" style="margin:0;">負債の内訳</div><button type="button" class="btn small outline" data-as-new="負債">＋ 手入力で負債を追加</button></div>
+    ${G.length ? asSumTable(G, t.liabilities, false) + `
+    <div class="as-sec"><h3>負債詳細</h3><div class="sub" style="margin-bottom:6px;">登録した負債の変更・削除ができます。クレジットカードの残高は「使ったけれど、まだ引き落とされていない額」です。</div>
+    <div class="hist-wrap"><table class="dt"><thead><tr><th>種類</th><th>名前</th><th class="n">残高</th><th class="n">今月 使った／返した</th><th class="c">変更</th><th class="c">削除</th></tr></thead><tbody>
+      ${rows.map(a => `<tr><td>${esc(a.グループ || '負債')}</td><td><button type="button" class="linkbtn" style="text-decoration:none;font-size:13px;text-align:left;" data-as-acc="${esc(a.勘定科目ID)}">${esc(a.勘定科目名)}</button></td><td class="n ${a.残高 < 0 ? 'minus' : ''}">${yen(a.残高)}</td><td class="n sub">${yen(a.今月の貸方)}／${yen(a.今月の借方)}</td>
+        <td class="c"><button type="button" class="btn small" data-as-acc="${esc(a.勘定科目ID)}">変更</button></td><td class="c"><button type="button" class="btn small danger" data-as-del="${esc(a.勘定科目ID)}">削除</button></td></tr>`).join('')}
+    </tbody></table></div></div>`
+    : '<div class="sub" style="margin-top:10px;">負債の口座はありません。クレジットカードや借入は「＋ 手入力で負債を追加」で登録します。</div>'}${asOf}`;
+}
+function asBs(body, t, asOf){
+  const A = Math.max(0, t.assets), L = Math.max(0, t.liabilities), N = t.net, H = 240, top = Math.max(A, L + Math.max(0, N), 1);
+  const ticks = niceTicks(0, top, 4), max = ticks[ticks.length - 1], y = v => 16 + (H - 16) * (1 - v / max), W = 360;
+  const bar = (x, parts) => { let base = 0; return parts.map(p => { const h = (H - 16) * p.v / max, yy = y(base + p.v); base += p.v; return p.v > 0 ? `<rect x="${x}" y="${yy}" width="110" height="${Math.max(0, h - (base === p.v ? 0 : 2))}" rx="4" style="fill:${p.c}"><title>${esc(p.n)}　${yen(p.v)}</title></rect>` : ''; }).join(''); };
+  const grid = ticks.map(v => `<line x1="56" x2="${W}" y1="${y(v)}" y2="${y(v)}" stroke="#eef1f5"/><text x="50" y="${y(v) + 3}" font-size="10" text-anchor="end" fill="var(--sub)">${yenShort(v)}</text>`).join('');
+  const GA = asGroups('資産'), GL = asGroups('負債');
+  body.innerHTML = `<div class="legend" style="justify-content:center;margin-top:10px;"><span><span class="sw" style="background:#5a9e2f"></span>資産</span><span><span class="sw" style="background:#ec8f86"></span>負債</span><span><span class="sw" style="background:#f2c400"></span>純資産</span></div>
+    <div class="chart" style="max-width:420px;margin:0 auto;"><svg viewBox="0 0 ${W} ${H + 24}" role="img" aria-label="バランスシート">${grid}
+      ${bar(90, [{ v: A, c: '#5a9e2f', n: '資産' }])}${bar(225, [{ v: Math.max(0, N), c: '#f2c400', n: '純資産' }, { v: L, c: '#ec8f86', n: '負債' }])}
+      <text x="145" y="${H + 16}" font-size="12" text-anchor="middle" fill="var(--sub)">資産</text><text x="280" y="${H + 16}" font-size="12" text-anchor="middle" fill="var(--sub)">負債＋純資産</text></svg></div>
+    ${N < 0 ? '<div class="err">負債が資産より ' + yen(-N) + ' 多い状態です（純資産がマイナス）。</div>' : ''}
+    <div class="sec" style="margin-top:14px;">構成</div>
+    <div class="as-band a">資産総額：${yen(t.assets)}</div>
+    <div class="sec" style="margin-top:10px;">資産の内訳</div>${asTableHtml(GA, t.assets)}
+    <div style="margin-top:6px;"><button type="button" class="linkbtn" data-as-new="資産">＋ 資産を追加する</button></div>
+    <div class="as-band l">負債総額：${yen(t.liabilities)}</div>
+    <div class="sec" style="margin-top:10px;">負債の内訳</div>${asTableHtml(GL, t.assets) || '<div class="sub" style="padding:8px 2px;">なし</div>'}
+    <div style="margin-top:6px;"><button type="button" class="linkbtn" data-as-new="負債">＋ 負債を追加する</button></div>
+    <div class="as-band n">純資産：<span class="${N < 0 ? 'minus' : ''}">${yen(N)}</span></div>
+    <div class="sec" style="margin-top:10px;">純資産の内訳</div>
+    <table class="dt"><tbody><tr><td>純資産（資産 − 負債）</td><td class="n ${N < 0 ? 'minus' : ''}">${yen(N)}</td><td class="n">${t.assets > 0 ? pct1(N / t.assets) : '－'}</td></tr></tbody></table>
+    <div class="note">割合は、資産総額に対する割合です（負債 ＋ 純資産 ＝ 資産総額 ＝ 100%）。</div>${asOf}`;
+}
+// ---- 資産推移 ----
+const AS_RANGES = [['1m', '1ヶ月'], ['3m', '3ヶ月'], ['6m', '6ヶ月'], ['1y', '1年'], ['all', '全期間']];
+function addDays(ds, n){ const p = ds.split('-').map(Number), d = new Date(p[0], p[1] - 1, p[2] + n); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function monthEnd(ym){ const p = ym.split('-').map(Number); return ym + '-' + String(new Date(p[0], p[1], 0).getDate()).padStart(2, '0'); }
+async function asFetchFrom(fromYm){
+  const key = fromYm || 'all';
+  if (AS.cache[key] && Date.now() - AS.cache[key].at < 60000) return AS.cache[key].items;
+  let items = [], total = Infinity;
+  while (items.length < total) {
+    const r = await rpc('getEntries', [{ q: '', from: fromYm || '', to: '', includeArchive: !fromYm || Number(fromYm.slice(0, 4)) < new Date().getFullYear() - 2, offset: items.length, limit: 500 }]);
+    const got = (r && r.items) || []; items = items.concat(got); total = Number(r && r.total) || 0;
+    if (!got.length) break;
+  }
+  AS.cache[key] = { at: Date.now(), items };
+  return items;
+}
+/** 区切りの日（古い順）。最後は今日 */
+function asPoints(range, firstDate){
+  const today = localToday(), pts = [];
+  const back = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 }[range];
+  let start = back ? shiftYm(today.slice(0, 7), -back) + today.slice(7) : (firstDate || today);
+  if (start > today) start = today;
+  const days = Math.round((new Date(today) - new Date(start)) / 864e5);
+  if (days <= 100) { for (let d = start; d <= today; d = addDays(d, 1)) pts.push(d); }
+  else if (days <= 400) { for (let d = today; d >= start; d = addDays(d, -7)) pts.unshift(d); }
+  else { let ym = start.slice(0, 7); while (ym < today.slice(0, 7)) { pts.push(monthEnd(ym)); ym = shiftYm(ym, 1); } pts.push(today); }
+  return pts;
+}
+/** 期間の区切りごとに、口座・グループ（資産・負債）の残高を出す。今の残高から伝票の動きをさかのぼる */
+async function asSnap(range){
+  const back = { '1m': 1, '3m': 3, '6m': 6, '1y': 12 }[range];
+  const fromYm = back ? shiftYm(localToday().slice(0, 7), -back) : '';
+  const items = await asFetchFrom(fromYm);
+  const first = items.reduce((m, e) => !m || e.date < m ? e.date : m, '');
+  const pts = asPoints(range, first);
+  const bs = AC.accounts.filter(a => a.分類 === '資産' || a.分類 === '負債'), byId = {};
+  bs.forEach(a => { byId[a.勘定科目ID] = a; });
+  const bal = {}; bs.forEach(a => { bal[a.勘定科目ID] = a.残高; });
+  const ents = items.slice().sort((a, b) => a.date < b.date ? 1 : a.date > b.date ? -1 : 0);
+  const GA = asGroups('資産'), GL = asGroups('負債'), snap = [];
+  let k = 0;
+  for (let i = pts.length - 1; i >= 0; i--) {
+    while (k < ents.length && ents[k].date > pts[i]) {
+      (ents[k].lines || []).forEach(l => { const a = byId[l.accountId]; if (!a) return; const amt = Number(l.amount) || 0;
+        const ch = a.分類 === '資産' ? (l.side === '借方' ? amt : -amt) : (l.side === '貸方' ? amt : -amt);
+        bal[l.accountId] -= ch; });
+      k++;
+    }
+    const row = {}; GA.forEach(g => { row[g.name] = g.accs.reduce((s, a) => s + bal[a.勘定科目ID], 0); });
+    GL.forEach(g => { row['L:' + g.name] = g.accs.reduce((s, a) => s + bal[a.勘定科目ID], 0); });
+    row.__acc = Object.assign({}, bal);          // 「詳細」で口座ごとの残高を出すため
+    row.__assets = bs.filter(a => a.分類 === '資産').reduce((s, a) => s + bal[a.勘定科目ID], 0);
+    row.__liab = bs.filter(a => a.分類 === '負債').reduce((s, a) => s + bal[a.勘定科目ID], 0);
+    snap[i] = row;
+  }
+  const labels = pts.map(d => pts.length > 100 || range === 'all' && pts.length > 60 ? d.slice(0, 7).replace('-', '/') : d.slice(5).replace('-', '/'));
+  return { pts, snap, GA, GL, labels };
+}
+async function asTrend(body){
+  body.innerHTML = `<div class="seg" id="asRange" style="margin-top:10px;">${AS_RANGES.map(([k, t]) => `<button type="button" data-r="${k}" class="${k === AS.range ? 'on' : ''}">${t}</button>`).join('')}</div><div id="asTrend" class="sub" style="margin-top:8px;">読み込み中…</div>`;
+  const el = document.getElementById('asTrend');
+  try {
+    const { pts, snap, GA, labels } = await asSnap(AS.range);
+    if (AS.tab !== 'trend') return;
+    stackChart(el, pts, labels, GA.map(g => ({ name: g.name, color: g.color, values: snap.map(r => r[g.name]) })), snap);
+    el.insertAdjacentHTML('beforeend', `<div class="note" style="line-height:1.6;">${pts.length > 100 ? '毎月末' : pts.length > 40 && AS.range !== '1m' && AS.range !== '3m' ? '毎週' : '毎日'}の残高です。今の残高から、伝票の動きをさかのぼって計算しています（初期残高より前の日は、その前からの残高が分からないため実際と違うことがあります）。凡例をタップすると、そのグループを出したり消したりできます。マイナスのグループは積み上げに入れていません。</div>`);
+  } catch(e) { el.innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+}
+/** 積み上げ面グラフ（資産のグループ）。上に純資産の線は引かない（1つの軸に積み上げだけ） */
+function stackChart(el, dates, labels, series, snap, compact){
+  const vis = series.filter(s => !AS.hidden[s.name] && s.values.some(v => v > 0));
+  const W = Math.max(300, el.clientWidth || 340), H = 260, L = 52, R = 10, T = 12, B = 26, n = dates.length;
+  const tops = dates.map((_, i) => vis.reduce((s, x) => s + Math.max(0, x.values[i]), 0));
+  const ticks = niceTicks(0, Math.max(1000, ...tops), 4), hi = ticks[ticks.length - 1];
+  const x = i => L + (n <= 1 ? 0 : i * (W - L - R) / (n - 1)), y = v => T + (hi - v) * (H - T - B) / (hi || 1);
+  let base = dates.map(() => 0);
+  const areas = vis.map(s => {
+    const lo = base.slice(), up = base.map((b, i) => b + Math.max(0, s.values[i])); base = up;
+    const d = up.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ') + ' ' + lo.map((v, i) => 'L' + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).reverse().join(' ') + 'Z';
+    const edge = up.map((v, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(v).toFixed(1)).join(' ');
+    return `<path d="${d}" style="fill:${s.color}" fill-opacity=".85"/><path d="${edge}" fill="none" stroke="#fff" stroke-width="1.5"/>`;
+  }).join('');
+  const maxLab = Math.max(2, Math.floor((W - L - R) / 70) + 1), step = Math.max(1, Math.ceil((n - 1) / (maxLab - 1)));
+  const xl = labels.map((lb, i) => (i % step === 0 || i === n - 1) && !(i !== n - 1 && n - 1 - i < step * 0.6) ? `<text x="${x(i)}" y="${H - 8}" font-size="10" text-anchor="${i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle'}" fill="var(--sub)">${esc(lb)}</text>` : '').join('');
+  const grid = ticks.map(v => `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="${v === 0 ? '#c8ced8' : '#eef1f5'}"/><text x="${L - 6}" y="${y(v) + 3}" font-size="10" text-anchor="end" fill="var(--sub)">${yenShort(v)}</text>`).join('');
+  const legend = series.filter(s => s.values.some(v => v !== 0)).map(s => `<button type="button" class="lg-btn${AS.hidden[s.name] ? ' off' : ''}" data-lg="${esc(s.name)}"><span class="sw" style="background:${s.color};margin:0;"></span>${esc(s.name)}</button>`).join('');
+  const last = snap[n - 1];
+  el.innerHTML = `<div class="legend">${legend}</div>
+    <div class="stk"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="資産の推移（グループ別の積み上げ）">${grid}${areas}${xl}<g class="hov"></g><rect x="${L}" y="0" width="${W - L - R}" height="${H}" fill="transparent"/></svg><div class="tip hidden"></div></div>
+    ${compact ? '' : `<div class="grid2"><div class="stat"><div class="k">資産（今日）</div><div class="v">${yen(last.__assets)}</div></div><div class="stat"><div class="k">${esc(dates[0].replace(/-/g, '/'))} から</div><div class="v ${last.__assets - snap[0].__assets < 0 ? 'minus' : 'plus'}">${signYen(last.__assets - snap[0].__assets)}</div></div></div>
+    <div class="hist-wrap" style="margin-top:12px;max-height:520px;overflow:auto;"><table class="hist"><thead><tr><th>日付</th><th>資産の合計</th>${series.map(s => `<th>${esc(s.name)}</th>`).join('')}<th>負債</th><th>純資産</th><th>詳細</th></tr></thead><tbody>
+      ${dates.map((d, i) => `<tr><td><b>${esc(AS.range === '1y' || AS.range === 'all' ? d.replace(/-/g, '/') : d.slice(5).replace('-', '/'))}</b></td><td><b>${yen(snap[i].__assets)}</b></td>${series.map(s => `<td>${yen(s.values[i])}</td>`).join('')}<td>${yen(snap[i].__liab)}</td><td>${yen(snap[i].__assets - snap[i].__liab)}</td><td><button type="button" class="btn small outline" data-as-day="${i}">詳細</button></td></tr>`).reverse().join('')}</tbody></table></div>`}`;
+  const svg = el.querySelector('svg'), hov = el.querySelector('.hov'), tip = el.querySelector('.tip'), wrap = el.querySelector('.stk');
+  const show = ev => {
+    const r = svg.getBoundingClientRect(), px = (ev.clientX - r.left) * W / r.width;
+    const i = Math.max(0, Math.min(n - 1, Math.round((px - L) / ((W - L - R) / Math.max(1, n - 1)))));
+    hov.innerHTML = `<line x1="${x(i)}" x2="${x(i)}" y1="${T}" y2="${H - B}" stroke="#1d2433" stroke-dasharray="3 3"/>`;
+    tip.innerHTML = `<b>${esc(dates[i].replace(/-/g, '/'))}</b>` + vis.slice().reverse().map(s => `<div><span class="sw" style="background:${s.color}"></span>${esc(s.name)}　${yen(s.values[i])}</div>`).join('') +
+      `<div style="border-top:1px solid rgba(255,255,255,.3);margin-top:3px;">資産 ${yen(snap[i].__assets)}／負債 ${yen(snap[i].__liab)}</div><div>純資産 ${yen(snap[i].__assets - snap[i].__liab)}</div>`;
+    tip.classList.remove('hidden');
+    const tx = x(i) * r.width / W;
+    tip.style.left = Math.max(0, Math.min(r.width - tip.offsetWidth, tx + 10 > r.width / 2 ? tx - tip.offsetWidth - 10 : tx + 10)) + 'px';
+  };
+  svg.addEventListener('pointermove', show); svg.addEventListener('click', show);
+  wrap.addEventListener('pointerleave', () => { hov.innerHTML = ''; tip.classList.add('hidden'); });
+  AS.last = { dates, labels, series, snap };
+}
+document.getElementById('asOpen').onclick = () => showView('assets');
+document.getElementById('asBack').onclick = () => showView('accounts');
+document.getElementById('view-assets').addEventListener('click', e => {
+  const tb = e.target.closest('#asTabs button[data-t]'); if (tb) { AS.tab = tb.dataset.t; renderAssets(); return; }
+  const rb = e.target.closest('#asRange button[data-r]'); if (rb) { AS.range = rb.dataset.r; asTrend(document.getElementById('asBody')); return; }
+  const lg = e.target.closest('[data-lg]'); if (lg && AS.last) { AS.hidden[lg.dataset.lg] = !AS.hidden[lg.dataset.lg]; stackChart(document.getElementById('asTrend'), AS.last.dates, AS.last.labels, AS.last.series, AS.last.snap); return; }
+  const ac = e.target.closest('[data-as-acc]'); if (ac) { openAccountSheet(ac.dataset.asAcc); return; }
+  const nw = e.target.closest('[data-as-new]'); if (nw) { ensureAccounts().then(() => openAccountForm(null, nw.dataset.asNew === '負債' ? { 分類: '負債', グループ: 'クレジットカード' } : null)); return; }
+  const jp = e.target.closest('[data-as-jump]'); if (jp) { const el = document.getElementById('as-g-' + jp.dataset.asJump); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+  const del = e.target.closest('[data-as-del]'); if (del) { asDelete(del.dataset.asDel); return; }
+  const dy = e.target.closest('[data-as-day]'); if (dy && AS.last) {          // その日の口座ごとの残高
+    const i = Number(dy.dataset.asDay), sn = AS.last.snap[i], d = AS.last.dates[i];
+    const G = asGroups('資産').concat(asGroups('負債').map(g => Object.assign({}, g, { name: g.name + '（負債）' })));
+    openSheet(d.replace(/-/g, '/') + ' の残高', `<div class="sub">資産 ${yen(sn.__assets)}／負債 ${yen(sn.__liab)}／純資産 ${yen(sn.__assets - sn.__liab)}</div>` +
+      G.map(g => `<div class="grp"><span>${esc(g.name)}</span><span>${yen(g.accs.reduce((s, a) => s + (sn.__acc[a.勘定科目ID] || 0), 0))}</span></div>` +
+        g.accs.map(a => `<div class="ent"><span>${esc(a.勘定科目名)}</span><b class="amt ${sn.__acc[a.勘定科目ID] < 0 ? 'minus' : ''}">${yen(sn.__acc[a.勘定科目ID] || 0)}</b></div>`).join('')).join('') +
+      '<div class="note">今の残高から、その日より後の伝票の動きをさかのぼって計算した額です。</div>');
+  }
+});
+async function asDelete(id){
+  const a = AC.accounts.find(x => x.勘定科目ID === id); if (!a) return;
+  if (!confirm('「' + a.勘定科目名 + '」を削除しますか？' + (a.残高 ? '\n残高が ' + yen(a.残高) + ' あります。' : ''))) return;
+  try { await rpc('deleteAccount', [id]); accountsCache = null; LS.masters = null; toast('「' + a.勘定科目名 + '」を削除しました'); await openAssets(); }
+  catch(err) { document.getElementById('asErr').textContent = '削除できませんでした：' + err.message + '（伝票で使っている口座は消せないことがあります）'; }
+}
 
 // ---- Needs / Wants / Savings の振り返り（v1.18） ----
 const NW = { ym: '', x: null };
@@ -1935,16 +3334,24 @@ async function openWish(){
 function renderWish(){
   const free = wishFree();
   document.getElementById('wsFree').innerHTML = '自由費残高（繰越込）<b>' + yen(free) + '</b>' + (LAST_SUM ? '（' + esc(LAST_SUM.yyyymm) + ' 時点）' : '');
-  let cum = 0;
-  document.getElementById('wsList').innerHTML = WS.items.length ? WS.items.map((x, i) => {
-    cum += x.金額;
+  // （v1.25）並べ方：優先順（▲▼で入れ替え）／価格の安い順／高い順（見るだけ。「買える」は優先順で数える）
+  WS.sort = WS.sort || lsGet('kb_wsort') || 'rank';
+  document.querySelectorAll('#wsSort button').forEach(b => b.classList.toggle('on', b.dataset.ws === WS.sort));
+  const byPrice = WS.sort !== 'rank', cumOf = {}; let c0 = 0;
+  WS.items.forEach((x, i) => { c0 += x.金額; cumOf[x.ID] = { cum: c0, rank: i }; });
+  const view = byPrice ? WS.items.slice().sort((a, b) => WS.sort === 'asc' ? a.金額 - b.金額 : b.金額 - a.金額) : WS.items;
+  const note = document.getElementById('wsSortNote');
+  note.classList.toggle('hidden', !byPrice);
+  note.innerHTML = byPrice ? '価格の順に並べて見ています（左の数字は優先順位）。「買える」は優先順位の順に買ったときで数えます。順番を入れ替えるときは「優先順」に戻します。<button type="button" class="linkbtn" id="wsApply">この並びを優先順位にする</button>' : '';
+  document.getElementById('wsList').innerHTML = WS.items.length ? view.map((x, vi) => {
+    const i = cumOf[x.ID].rank, cum = cumOf[x.ID].cum;
     const can = free >= cum;
     return `<div class="wish-row" data-wid="${esc(x.ID)}">
       <div class="top"><div><span class="rk">${i + 1}</span><b>${esc(x.名称)}</b>${can ? ' <span class="pill ok">買える</span>' : ''}${x.メモ ? '<div class="sub" style="margin-left:1.6em;">' + esc(x.メモ) + '</div>' : ''}</div><b class="amt">${yen(x.金額)}</b></div>
-      <div class="sub" style="margin-left:1.6em;">${i === 0 ? (can ? '🎉 購入できます！' : 'あと ' + yen(x.金額 - free)) : (can ? '上から順に買っても、ここまで買えます' : '上から順に買うと、あと ' + yen(cum - free))}</div>
+      <div class="sub" style="margin-left:1.6em;">${i === 0 ? (can ? '🎉 購入できます！' : 'あと ' + yen(x.金額 - free)) : (can ? (byPrice ? '優先順に' : '上から順に') + '買っても、ここまで買えます' : (byPrice ? '優先順に' : '上から順に') + '買うと、あと ' + yen(cum - free))}</div>
       <div class="acts" style="margin-left:1.6em;">
-        <button class="btn small outline" data-wa="up" ${i === 0 ? 'disabled' : ''} aria-label="上へ">▲</button><button class="btn small outline" data-wa="down" ${i === WS.items.length - 1 ? 'disabled' : ''} aria-label="下へ">▼</button>
-        <button class="btn small outline" data-wa="topmost" ${i === 0 ? 'disabled' : ''}>一番上へ</button>
+        ${byPrice ? '' : `<button class="btn small outline" data-wa="up" ${i === 0 ? 'disabled' : ''} aria-label="上へ">▲</button><button class="btn small outline" data-wa="down" ${i === WS.items.length - 1 ? 'disabled' : ''} aria-label="下へ">▼</button>
+        <button class="btn small outline" data-wa="topmost" ${i === 0 ? 'disabled' : ''}>一番上へ</button>`}
         <button class="btn small outline" data-wa="edit">編集</button><button class="btn small" data-wa="bought">買った</button><button class="btn small outline" data-wa="del">削除</button>
       </div></div>`;
   }).join('') : '<div class="sub" style="margin-top:8px;">まだありません。下の欄から追加してください。</div>';
@@ -1969,7 +3376,18 @@ document.getElementById('wsSave').onclick = async () => {
 document.getElementById('wsCancel').onclick = () => wishForm(null);
 document.getElementById('wsBack').onclick = () => showView('summary');
 let WISH_PREFILL = null;
+document.getElementById('wsSort').addEventListener('click', e => {
+  const b = e.target.closest('[data-ws]'); if (!b) return;
+  WS.sort = b.dataset.ws; lsSet('kb_wsort', WS.sort === 'rank' ? '' : WS.sort); renderWish();
+});
 document.getElementById('view-wish').addEventListener('click', async e => {
+  if (e.target.id === 'wsApply') {           // 価格の順を、そのまま優先順位にする
+    const ids = WS.items.slice().sort((a, b) => WS.sort === 'asc' ? a.金額 - b.金額 : b.金額 - a.金額).map(x => x.ID);
+    if (!confirm('優先順位を「' + (WS.sort === 'asc' ? '価格の安い順' : '価格の高い順') + '」に並べ替えます。よろしいですか？')) return;
+    try { const r = await rpc('reorderWishlist', [ids]); WS.items = r.items; WS.bought = r.bought; WS.sort = 'rank'; lsSet('kb_wsort', ''); renderWish(); toast('優先順位を並べ替えました'); }
+    catch(err) { document.getElementById('wsErr').textContent = err.message; }
+    return;
+  }
   const b = e.target.closest('[data-wa]'); if (!b) return;
   const id = b.dataset.wid || b.closest('[data-wid]').dataset.wid, act = b.dataset.wa, err = document.getElementById('wsErr'); err.textContent = '';
   const x = WS.items.find(i => i.ID === id) || WS.bought.find(i => i.ID === id);
@@ -2004,7 +3422,7 @@ function niceTicks(lo, hi, n){
   const raw = (hi - lo) / n, mag = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / mag;
   const step = (f <= 1 ? 1 : f <= 2 ? 2 : f <= 5 ? 5 : 10) * mag;
   const t0 = Math.floor(lo / step) * step, out = [];
-  for (let v = t0; v <= hi + step * 0.5; v += step) out.push(Math.round(v) || 0);   // -0 を 0 に
+  for (let v = t0; ; v += step) { out.push(Math.round(v) || 0); if (v >= hi - 1e-9) break; }   // -0 を 0 に。（v1.25）最後の目盛りは必ず最大値以上にする（はみ出し防止）
   return out;
 }
 function lineChart(el, labels, series){
@@ -2132,7 +3550,7 @@ async function suggestFromMemo(){
   const box = document.getElementById('inSuggest');
   if (EDIT || SAL.on || LINES_TOUCHED) return;
   const rows = Array.from(document.querySelectorAll('#inLines .line'));
-  if (rows.length !== 2 || readLines().some(l => l.amount > 0)) return;      // 金額を入れたあとは変えない
+  if (rows.length !== 2 || (!SM.on && readLines().some(l => l.amount > 0))) return;      // 金額を入れたあとは変えない（かんたん入力は金額を先に入れるので、科目だけ変える）
   const memo = document.getElementById('inMemo').value.trim();
   if (!memo) { box.classList.add('hidden'); return; }
   const list = await loadSuggestSource();
@@ -2148,10 +3566,14 @@ async function suggestFromMemo(){
     const d = hit.lines.find(l => l.side === '借方'), c = hit.lines.find(l => l.side === '貸方');
     if (!m[d.accountId] || !m[c.accountId]) return;
     [[rows[0], d], [rows[1], c]].forEach(([r, l]) => { r.querySelector('.ln-side').value = l.side; r.querySelector('.ln-account').value = l.accountId; r.querySelector('.ln-segment').value = l.segment || '家計'; });
+    if (SM.on && SM.accTouched) {        // かんたん入力で自分で選んだ支払い元・入金先は残す
+      const mp = smMap();
+      if (mp && mp.kind !== '振替') { const r = rows.find(x => x.querySelector('.ln-side').value === (mp.kind === '支出' ? '貸方' : '借方')); if (r) r.querySelector('.ln-account').value = document.getElementById('smAcc').value; }
+    }
     text = '前に「' + hit.memo.replace(/／相手：.*$/, '') + '」（' + hit.date.slice(5).replace('-', '/') + '）で使った科目にしました：' + accLabel(m[c.accountId]) + ' ➜ ' + accLabel(m[d.accountId]);
   } else {
     const a = keywordAccount(memo);
-    if (!a) { box.classList.add('hidden'); return; }
+    if (!a || (SM.on && SM.kind !== '支出')) { box.classList.add('hidden'); return; }
     const debit = rows.find(r => r.querySelector('.ln-side').value === '借方') || rows[0];
     debit.querySelector('.ln-account').value = a.勘定科目ID;
     text = '摘要から「' + accLabel(a) + '」を選びました';
@@ -2384,11 +3806,12 @@ function checkBalance(){
   if (!TYPE_MANUAL) sel.value = auto;
   document.getElementById('inTypeNote').textContent = !TYPE_MANUAL ? '自動（科目の既定どおり）' : sel.value === auto ? '手で選択（科目の既定と同じ）' : '手で選択：科目の既定（' + auto + '）と違う種別で数えます';
   document.getElementById('inTypeAuto').classList.toggle('hidden', !TYPE_MANUAL);
+  smSync();                                             // （v1.25）かんたん入力の表示を明細に合わせる
   const lines = readLines();
   const debit = lines.filter(l=>l.side==='借方').reduce((s,l)=>s+l.amount,0);
   const credit = lines.filter(l=>l.side==='貸方').reduce((s,l)=>s+l.amount,0);
   const el = document.getElementById('inCheck');
-  el.textContent = `借方合計 ${yen(debit)} ／ 貸方合計 ${yen(credit)}` + (debit===credit && debit>0 ? '（一致 OK）' : '');
+  el.textContent = SM.on ? (debit > 0 ? '' : '金額を入れてください') : `借方合計 ${yen(debit)} ／ 貸方合計 ${yen(credit)}` + (debit===credit && debit>0 ? '（一致 OK）' : '');
   const typeOk = !!document.getElementById('inType').value;
   if (!typeOk) el.textContent += '　種別を選んでください';
   renderFlow();
@@ -2425,7 +3848,7 @@ document.getElementById('inSubmit').onclick = async () => {
     document.getElementById('inMemo').value = '';
     document.getElementById('inLines').innerHTML = '';
     TYPE_MANUAL = false; salReset(); resetSuggest();
-    await addLine(); await addLine();
+    await addLine(); await addLine(); smNew();
     okEl.textContent = '';
     showView(INPUT_FROM && INPUT_FROM !== 'input' ? INPUT_FROM : 'summary');     // （v1.24）登録したら、入力を始める前の画面へ戻る
     toast(done, '続けて入力', () => showView('input'));
@@ -2451,7 +3874,7 @@ function endEdit(){
   document.getElementById('inMemo').value = ''; document.getElementById('inType').value = ''; TYPE_MANUAL = false;
   document.getElementById('inDate').value = localToday();
   document.getElementById('inLines').innerHTML = '';
-  salReset();
+  salReset(); SM.choice = 'simple';
 }
 async function startEdit(e){
   EDIT = { id: e.id, entry: e };
@@ -2469,6 +3892,7 @@ async function fillEdit(){
   document.getElementById('inType').value = e.type || '';
   document.getElementById('inErr').textContent = ''; document.getElementById('inOk').textContent = '';
   const wrap = document.getElementById('inLines'); wrap.innerHTML = '';
+  SM.choice = 'simple'; SM.accTouched = true;     // 2行で表せる伝票はかんたん入力で開く（表せなければ自動でこだわり入力）
   for (const l of e.lines) {
     await addLine();
     const row = wrap.lastElementChild;
@@ -2495,13 +3919,293 @@ async function prepareInput(){
     sel.innerHTML = accs.map(a => `<option value="${esc(a.勘定科目ID)}">${esc(accLabel(a, accs))}</option>`).join('');
     if (v) sel.value = v;
   });
-  if (!document.querySelectorAll('#inLines .line').length) { await addLine(); await addLine(); }
+  if (!document.querySelectorAll('#inLines .line').length) { await addLine(); await addLine(); smNew(); }
+  else smOptions(true);
   if (WISH_PREFILL) {                      // ほしいものリストの「買った」から来たとき
     document.getElementById('inMemo').value = WISH_PREFILL.memo;
     document.querySelectorAll('#inLines .ln-amount').forEach((el, i) => { if (i < 2) el.value = WISH_PREFILL.amount; });
     WISH_PREFILL = null; checkBalance();
   }
 }
+
+// ---- かんたん入力（v1.25）：支出・収入・振替を選んで、金額と科目・口座だけ入れる ----
+/* 中身は「借方1行・貸方1行」の伝票。かんたん入力の欄を変えると、隠れている明細（#inLines）を書き換える。
+ *  支出：借方＝項目（費用）／貸方＝支払い元（口座）
+ *  収入：借方＝入金先（口座）／貸方＝項目（収益）
+ *  振替：借方＝入金先（口座）／貸方＝出金元（口座）
+ * 出どころ・行き先が2つ以上（ポイント併用・給与の天引き・按分など）は表せないので、こだわり入力（今までの明細）で入れる */
+const SM = { choice: 'simple', on: false, kind: '支出', optKey: '', accTouched: false };
+const SM_CLS = { 支出: 'k-out', 収入: 'k-in', 振替: 'k-tr' };
+const isMoney = a => !!a && (a.分類 === '資産' || a.分類 === '負債');
+function smMap(){
+  const rows = readLines(); if (rows.length !== 2) return null;
+  const d = rows.find(l => l.side === '借方'), c = rows.find(l => l.side === '貸方'); if (!d || !c) return null;
+  if (d.amount && c.amount && d.amount !== c.amount) return null;
+  const m = accById(), A = m[d.accountId], B = m[c.accountId]; if (!A || !B) return null;
+  const amount = d.amount || c.amount;
+  if (A.分類 === '費用' && isMoney(B)) return { kind: '支出', cat: A.勘定科目ID, acc: B.勘定科目ID, amount, bonus: false };
+  if (isMoney(A) && B.分類 === '収益') return { kind: '収入', cat: B.勘定科目ID, acc: A.勘定科目ID, amount, bonus: !!c.bonus };
+  if (isMoney(A) && isMoney(B) && A.勘定科目ID !== B.勘定科目ID) return { kind: '振替', cat: B.勘定科目ID, acc: A.勘定科目ID, amount, bonus: false };
+  return null;
+}
+function smGroupOpts(list){
+  const by = {}, order = [];
+  list.forEach(a => {
+    const g = isMoney(a) ? (a.グループ || a.分類) : (a.事業区分 === '副業' ? '事業用' : '家計');
+    if (!by[g]) { by[g] = []; order.push(g); } by[g].push(a);
+  });
+  if (order.indexOf('貸し借り（人）') >= 0) order.push(order.splice(order.indexOf('貸し借り（人）'), 1)[0]);   // 人の口座は最後に
+  return order.map(g => `<optgroup label="${esc(g)}">${by[g].map(a => `<option value="${esc(a.勘定科目ID)}">${esc(accLabel(a))}</option>`).join('')}</optgroup>`).join('');
+}
+function smCatList(k){ const accs = accountsCache || []; return k === '支出' ? accs.filter(a => a.分類 === '費用') : k === '収入' ? accs.filter(a => a.分類 === '収益') : accs.filter(isMoney); }
+/** 選択肢を作り直す（種類が変わったとき・科目が増えたとき） */
+function smOptions(force){
+  const key = SM.kind + ':' + accountsAt + ':' + (accountsCache || []).length;
+  if (!force && key === SM.optKey) return;
+  SM.optKey = key;
+  const cat = document.getElementById('smCat'), acc = document.getElementById('smAcc'), cv = cat.value, av = acc.value;
+  cat.innerHTML = smGroupOpts(smCatList(SM.kind));
+  acc.innerHTML = smGroupOpts((accountsCache || []).filter(isMoney));
+  if (cv && cat.querySelector('option[value="' + CSS.escape(cv) + '"]')) cat.value = cv;
+  if (av && acc.querySelector('option[value="' + CSS.escape(av) + '"]')) acc.value = av;
+}
+const smHas = (sel, id) => !!id && !!document.getElementById(sel).querySelector('option[value="' + CSS.escape(id) + '"]');
+function smLabels(){
+  const k = SM.kind, t = (id, s) => { document.getElementById(id).textContent = s; };
+  t('smCatLab', k === '支出' ? '項目（何に使った？）' : k === '収入' ? '項目（何の収入？）' : '出金元（どこから？）');
+  t('smAccLab', k === '支出' ? '支払い元（どこから払った？ カード・PayPay など）' : k === '収入' ? '入金先（どこに入った？）' : '入金先（どこへ？）');
+  document.getElementById('smSwapBox').classList.toggle('hidden', k !== '振替');
+  document.getElementById('smBonusBox').classList.toggle('hidden', k !== '収入');
+  document.querySelectorAll('.smtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === k));
+  const v = document.getElementById('view-input');
+  Object.values(SM_CLS).forEach(c => v.classList.remove(c)); v.classList.add(SM_CLS[k]);
+  document.getElementById('smNote').innerHTML = k === '支出' ? 'ポイントと現金をあわせて払った・手数料が引かれたなど、<b>出どころや行き先が2つ以上</b>あるときは <button type="button" class="linkbtn" data-sm-detail>こだわり入力</button> で入れます。'
+    : k === '収入' ? '天引き（所得税・社会保険料など）のある給与は、下の「給与明細から入力」で入れます。'
+    : '銀行からの引き出し・カードの引き落とし・チャージ・人への立て替えなど、<b>収入でも支出でもないお金の移動</b>です。';
+}
+/** 明細 → かんたん入力の表示。表せない伝票なら、こだわり入力で表示する */
+function smSync(){
+  const view = document.getElementById('view-input');
+  const manualType = TYPE_MANUAL && document.getElementById('inType').value !== autoType();
+  const mp = SM.choice === 'simple' && !SAL.on && !manualType ? smMap() : null;
+  SM.on = !!mp;
+  view.classList.toggle('simple', SM.on);
+  if (!SM.on) Object.values(SM_CLS).forEach(c => view.classList.remove(c));
+  const fallback = SM.choice === 'simple' && !SM.on;
+  const btn = document.getElementById('inModeBtn'), note = document.getElementById('inModeNote');
+  btn.textContent = SM.on ? 'こだわり入力（借方・貸方で入れる）›' : '‹ かんたん入力に戻す';
+  btn.classList.toggle('hidden', fallback);
+  note.textContent = !fallback ? '' : SAL.on ? '給与明細の形で入れているので、こだわり入力（借方・貸方）で表示しています。'
+    : manualType ? '種別を個別に選んだ伝票なので、こだわり入力で表示しています。'
+    : 'お金の出どころ・行き先が2つ以上ある（または借方と貸方の金額が違う）ので、こだわり入力で表示しています。明細を2行にすると、かんたん入力に戻ります。';
+  note.classList.toggle('hidden', !fallback);
+  document.getElementById('inMemoLab').textContent = SM.on ? '内容（メモ）' : '摘要';
+  document.getElementById('inSalStart').classList.toggle('sm-x', SM.on && mp.kind !== '収入');
+  if (!mp) return;
+  if (mp.kind !== SM.kind) { SM.kind = mp.kind; smOptions(true); } else smOptions();
+  smLabels();
+  const cat = document.getElementById('smCat'), acc = document.getElementById('smAcc'), amt = document.getElementById('smAmt');
+  if (cat.value !== mp.cat) cat.value = mp.cat;
+  if (acc.value !== mp.acc) acc.value = mp.acc;
+  if ((Math.floor(Number(amt.value)) || 0) !== mp.amount) amt.value = mp.amount || '';
+  document.getElementById('smBonus').checked = mp.bonus;
+}
+/** かんたん入力 → 明細（借方1行・貸方1行） */
+function smWrite(resetSeg){
+  const rows = Array.from(document.querySelectorAll('#inLines .line')); if (rows.length !== 2) return;
+  const k = SM.kind, cat = document.getElementById('smCat').value, acc = document.getElementById('smAcc').value;
+  const amt = Math.max(0, Math.floor(Number(document.getElementById('smAmt').value) || 0));
+  const dRow = rows.find(r => r.querySelector('.ln-side').value === '借方') || rows[0], cRow = rows.find(r => r !== dRow);
+  const m = accById();
+  [[dRow, '借方', k === '支出' ? cat : acc], [cRow, '貸方', k === '支出' ? acc : cat]].forEach(([r, side, id]) => {
+    r.querySelector('.ln-side').value = side; r.querySelector('.ln-account').value = id; r.querySelector('.ln-amount').value = amt || '';
+    if (resetSeg) { const a = m[id]; r.querySelector('.ln-segment').value = a && !isMoney(a) && a.事業区分 === '副業' ? '副業' : '家計'; }
+  });
+  dRow.querySelector('.ln-bonus').checked = false;
+  cRow.querySelector('.ln-bonus').checked = k === '収入' && document.getElementById('smBonus').checked;
+  checkBalance();
+}
+/** 種類（支出・収入・振替）を選んだとき：項目と口座を、その種類でよく使うものにする */
+function smSetKind(k){
+  const accSel = document.getElementById('smAcc'), keepAcc = accSel.value;
+  SM.kind = k; smOptions(true); smLabels();
+  const list = smCatList(k), cat = document.getElementById('smCat');
+  const remembered = lsGet('kb_sm_cat_' + k);
+  const lastAcc = lsGet('kb_sm_acc_' + k);
+  accSel.value = smHas('smAcc', lastAcc) && (SM.accTouched ? false : true) ? lastAcc : (smHas('smAcc', keepAcc) ? keepAcc : (accSel.options[0] || {}).value);
+  const dflt = smHas('smCat', remembered) ? remembered
+    : k === '振替' ? ((list.find(a => a.勘定科目ID !== accSel.value && a.グループ !== '貸し借り（人）') || list[0] || {}).勘定科目ID)
+    : ((list.find(a => a.事業区分 !== '副業') || list[0] || {}).勘定科目ID);
+  if (dflt) cat.value = dflt;
+  if (k === '振替' && cat.value === accSel.value) { const o = Array.from(accSel.options).find(x => x.value !== cat.value); if (o) accSel.value = o.value; }
+  smWrite(true);
+}
+/** 新しい1件：支出から始める。支払い元は前回かんたん入力で選んだもの */
+function smNew(){
+  SM.choice = 'simple'; SM.accTouched = false; SM.kind = '支出';
+  document.getElementById('smAmt').value = ''; document.getElementById('smBonus').checked = false;
+  if (!smMap()) { checkBalance(); return; }
+  smOptions(true); smLabels();
+  const mp = smMap();
+  document.getElementById('smCat').value = mp.cat;
+  const last = lsGet('kb_sm_acc_支出');
+  document.getElementById('smAcc').value = smHas('smAcc', last) ? last : mp.acc;
+  smWrite(true);
+}
+document.querySelector('#smTop .smtabs').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b || b.dataset.k === SM.kind) return;
+  smSetKind(b.dataset.k);
+});
+document.getElementById('smAmt').addEventListener('input', () => smWrite(false));
+document.getElementById('smCat').addEventListener('change', () => {
+  if (SM.kind === '振替') SM.accTouched = true; else LINES_TOUCHED = true;     // 自分で選んだら、摘要からの予想で上書きしない
+  document.getElementById('inSuggest').classList.add('hidden');
+  if (SM.kind !== '支出') lsSet('kb_sm_cat_' + SM.kind, document.getElementById('smCat').value);
+  smWrite(true);
+});
+document.getElementById('smAcc').addEventListener('change', () => {
+  SM.accTouched = true;
+  lsSet('kb_sm_acc_' + SM.kind, document.getElementById('smAcc').value);
+  smWrite(false);
+});
+document.getElementById('smBonus').addEventListener('change', () => smWrite(false));
+document.getElementById('smSwap').onclick = () => {
+  const c = document.getElementById('smCat'), a = document.getElementById('smAcc'), cv = c.value;
+  c.value = a.value; a.value = cv; SM.accTouched = true; smWrite(false);
+};
+function smToDetail(){ SM.choice = 'detail'; checkBalance(); }
+function smToSimple(){
+  const err = document.getElementById('inErr'); err.textContent = '';
+  if (SAL.on) { err.textContent = '給与明細の形で入れている間は、かんたん入力にできません（「ふつうの入力に戻す」を押してください）'; return; }
+  if (!smMap()) { err.textContent = 'この伝票は、かんたん入力では表せません（借方1行・貸方1行で、収入・支出・振替のどれかの形のときだけ）。いらない明細を ✕ で消すと切り替えられます。'; return; }
+  if (TYPE_MANUAL && document.getElementById('inType').value !== autoType()) TYPE_MANUAL = false;    // かんたん入力では種別は科目どおり
+  SM.choice = 'simple'; checkBalance(); smWrite(false);        // 借方と貸方の金額をそろえる
+}
+document.getElementById('inModeBtn').onclick = () => { if (SM.on) smToDetail(); else smToSimple(); };
+document.getElementById('smNote').addEventListener('click', e => { if (e.target.closest('[data-sm-detail]')) smToDetail(); });
+
+// ---- 入力画面から割り勘（v1.25）：プロジェクトを選ぶ → Walica のような「かんたん入力／こだわり入力」 ----
+const IW = { on: false, projects: null, pid: '', d: null, tab: 'easy', equal: [], equalKey: '', seq: 0, timer: 0, clientId: '' };
+async function iwOpen(){
+  IW.on = true; IW.clientId = newClientId(); IW.expTouched = false;
+  document.getElementById('view-input').classList.add('wk');
+  document.getElementById('iwBox').classList.remove('hidden');
+  document.getElementById('inWkBtn').textContent = '‹ ふつうの入力に戻す';
+  document.getElementById('iwBox').innerHTML = '<div class="sub" style="margin-top:10px;">割り勘のプロジェクトを読み込み中…</div>';
+  try { await ensureAccounts(); IW.projects = await rpc('getWarikanProjects', []); } catch(e) { document.getElementById('iwBox').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; return; }
+  const open = IW.projects.filter(p => p.ステータス !== '精算済み');
+  if (!IW.pid || !IW.projects.some(p => p.プロジェクトID === IW.pid)) IW.pid = open.length === 1 ? open[0].プロジェクトID : '';
+  if (IW.pid) await iwLoad(IW.pid); else iwRender();
+}
+function iwClose(){
+  IW.on = false;
+  document.getElementById('view-input').classList.remove('wk');
+  document.getElementById('iwBox').classList.add('hidden');
+  document.getElementById('inWkBtn').textContent = '👥 割り勘';
+}
+async function iwLoad(pid){
+  IW.pid = pid; IW.d = null; IW.equal = []; IW.equalKey = '';
+  iwRender();
+  if (!pid) return;
+  try { IW.d = await rpc('getWarikanProject', [pid]); } catch(e) { document.getElementById('iwErr').textContent = e.message; return; }
+  iwRender();
+}
+function iwRender(){
+  const box = document.getElementById('iwBox'), d = IW.d, ps = IW.projects || [];
+  const projSel = `<label>割り勘のプロジェクト</label><select id="iwProj"><option value="">（選んでください）</option>${ps.map(p => `<option value="${esc(p.プロジェクトID)}"${p.プロジェクトID === IW.pid ? ' selected' : ''}${p.ステータス === '精算済み' ? ' disabled' : ''}>${esc(p.名称)}${p.ステータス === '精算済み' ? '（精算済み）' : ''}</option>`).join('')}</select>
+    ${ps.length ? '' : '<div class="note">プロジェクトがまだありません。「割り勘」タブで作ってください。</div>'}`;
+  if (!d) { box.innerHTML = projSel + (IW.pid ? '<div class="sub" style="margin-top:10px;">メンバーを読み込み中…</div>' : '<div class="note">プロジェクトを選ぶと、メンバーを選んで入力できます。</div>') + '<div id="iwErr" class="err"></div>'; return; }
+  const ms = d.members, me = d.ledger && d.ledger.myName, payer = ms.indexOf(me) >= 0 ? me : ms[0];
+  const payerSel = id => `<select id="${id}" style="flex:1;">${ms.map(m => `<option${m === payer ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select>`;
+  const easy = `<div class="wsent">
+      <div class="wrow">${payerSel('iwPayer')}<span class="wj">が</span></div>
+      <div class="wmembers">${ms.map(m => `<label class="wchk"><input class="chk iw-part" type="checkbox" data-m="${esc(m)}" checked><span>${esc(m)}</span></label>`).join('')}</div>
+      <div class="wrow"><span class="wj">の</span><input id="iwMemo" placeholder="タクシー代" style="flex:1;"><span class="wj">を払って、</span></div>
+      <div class="wrow"><span class="wyen">¥</span><input type="number" id="iwTotal" inputmode="numeric" min="1" step="1" placeholder="4,800" style="flex:1;"><span class="wj">かかった。</span></div>
+      <div id="iwEqual" class="sub" style="margin-top:8px;"></div></div>`;
+  const pro = `<div class="iw-sec">払った人</div>${payerSel('iwPayer')}
+    <div class="iw-sec">件名</div><input id="iwMemo" placeholder="タクシー代">
+    <div class="iw-sec">メンバーごとの負担額</div>${ms.map(m => `<div class="iw-mem"><span>${esc(m)}</span><input type="number" class="iw-share" data-m="${esc(m)}" inputmode="numeric" min="0" step="1" placeholder="¥ 999"></div>`).join('')}
+    <div class="iw-tot"><span>合計</span><span id="iwSum">¥ 0</span></div>`;
+  const ledger = ME.mode === 'owner' && d.ledger && d.ledger.ready ? `<div class="line" style="margin-top:12px;background:#fbfcfe;">
+      <div class="sub" style="margin-bottom:4px;">家計に入れる（${esc(me)}の分）：科目を選ぶと、家計の伝票も同時に作ります</div>
+      <div class="row"><select id="iwExp" style="flex:1;">${expenseOptions('').replace('科目を選ぶ', 'あとで選ぶ（家計にはまだ入れない）')}</select><button type="button" class="btn small outline" data-find-for="iwExp" aria-label="科目を探す">🔍</button></div>
+      <div class="row" style="margin-top:6px;"><span class="sub" style="white-space:nowrap;">払った口座</span><select id="iwFrom" style="flex:1;">${payFromOptions(d.ledger.payFrom)}</select></div></div>`
+    : (ME.mode === 'owner' ? '<div class="note">メニューの「割り勘を家計に反映する設定」で自分の名前を入れると、自分の分を家計にも入れられます。</div>' : '');
+  const keep = { memo: (document.getElementById('iwMemo') || {}).value || '', total: (document.getElementById('iwTotal') || {}).value || '', exp: (document.getElementById('iwExp') || {}).value || '', from: (document.getElementById('iwFrom') || {}).value || '', date: (document.getElementById('iwDate') || {}).value || '' };
+  box.innerHTML = projSel + `<div class="iw-tabs"><button type="button" data-iwt="easy" class="${IW.tab === 'easy' ? 'on' : ''}"><span class="rec">おすすめ</span>かんたん入力</button><button type="button" data-iwt="pro" class="${IW.tab === 'pro' ? 'on' : ''}">こだわり入力</button></div>
+    ${IW.tab === 'easy' ? easy : pro}
+    <div class="row" style="margin-top:12px;"><span class="sub" style="white-space:nowrap;">日付</span><input type="date" id="iwDate" value="${esc(keep.date || document.getElementById('inDate').value || localToday())}" style="flex:1;"></div>
+    ${ledger}
+    <div id="iwCheck" class="sub" style="margin-top:8px;"></div><div id="iwErr" class="err"></div>
+    <button type="button" class="btn iw-go" id="iwGo" style="margin-top:12px;width:100%;" disabled>登録</button>
+    <div class="note">登録すると「割り勘」タブの支払い履歴にも入ります。精算は「割り勘」タブで行います。</div>`;
+  if (keep.memo) document.getElementById('iwMemo').value = keep.memo;
+  if (keep.total && document.getElementById('iwTotal')) document.getElementById('iwTotal').value = keep.total;
+  if (keep.exp && document.getElementById('iwExp')) document.getElementById('iwExp').value = keep.exp;
+  if (keep.from && document.getElementById('iwFrom')) document.getElementById('iwFrom').value = keep.from;
+  IW.equal = []; IW.equalKey = '';
+  iwRefresh();
+}
+const iwParts = () => Array.from(document.querySelectorAll('.iw-part:checked')).map(x => x.dataset.m);
+function iwTotal(){ if (IW.tab === 'pro') return Array.from(document.querySelectorAll('.iw-share')).reduce((s, x) => s + (Math.floor(Number(x.value)) || 0), 0); const t = document.getElementById('iwTotal'); return t ? Math.floor(Number(t.value)) || 0 : 0; }
+function iwLines(){ return IW.tab === 'pro' ? Array.from(document.querySelectorAll('.iw-share')).map(x => ({ member: x.dataset.m, amount: Math.floor(Number(x.value)) || 0, isFraction: false })).filter(x => x.amount > 0) : IW.equal.map(x => ({ member: x.member, amount: x.amount, isFraction: x.isFraction })); }
+async function iwRecompute(){
+  const total = iwTotal(), parts = iwParts(), key = JSON.stringify([total, parts]);
+  if (total <= 0 || !parts.length) { IW.equal = []; IW.equalKey = key; iwRefresh(true); return; }
+  const my = ++IW.seq;
+  try { const r = await rpc('calcEqualShares', [IW.pid, total, parts]); if (my !== IW.seq) return; IW.equal = r; IW.equalKey = key; }
+  catch(e) { if (my === IW.seq) { IW.equal = []; document.getElementById('iwErr').textContent = e.message; } }
+  iwRefresh(true);
+}
+function iwRefresh(fromCalc){
+  if (!IW.d || !document.getElementById('iwGo')) return;
+  const total = iwTotal();
+  if (IW.tab === 'easy') {
+    const key = JSON.stringify([total, iwParts()]);
+    if (!fromCalc && key !== IW.equalKey) { IW.equal = []; clearTimeout(IW.timer); IW.timer = setTimeout(iwRecompute, 250); }
+    document.getElementById('iwEqual').innerHTML = IW.equal.length ? '1人あたり：' + IW.equal.map(x => `${esc(x.member)} ${yen(x.amount)}${x.isFraction ? '（端数+1円）' : ''}`).join('、') : (total > 0 ? '計算中…' : '金額を入れると、1人あたりの金額を出します');
+  } else document.getElementById('iwSum').textContent = '¥ ' + total.toLocaleString();
+  const ls = iwLines().reduce((s, x) => s + x.amount, 0);
+  const ok = total > 0 && ls === total && !!document.getElementById('iwMemo').value.trim();
+  document.getElementById('iwCheck').textContent = total > 0 && !document.getElementById('iwMemo').value.trim() ? '件名を入れてください' : '';
+  document.getElementById('iwGo').disabled = !ok;
+}
+async function iwSubmit(){
+  const btn = document.getElementById('iwGo'), err = document.getElementById('iwErr'); err.textContent = ''; btn.disabled = true; btn.textContent = '登録中…';
+  try {
+    if (IW.tab === 'easy') { clearTimeout(IW.timer); await iwRecompute(); }
+    const total = iwTotal(), lines = iwLines();
+    if (lines.reduce((s, x) => s + x.amount, 0) !== total || total <= 0) throw new Error('金額が合っていません');
+    const payers = [{ member: document.getElementById('iwPayer').value, amount: total }];
+    const exp = document.getElementById('iwExp'), led = exp && exp.value ? { expense: exp.value, payFrom: document.getElementById('iwFrom') ? document.getElementById('iwFrom').value : '' } : undefined;
+    const d = await rpc('submitWarikanPayment', [IW.pid, { date: document.getElementById('iwDate').value, memo: document.getElementById('iwMemo').value.trim(), total, clientId: IW.clientId, ledger: led }, payers, lines]);
+    IW.clientId = newClientId();
+    if (d.ledgerError) { err.textContent = '割り勘は登録しましたが、家計への反映に失敗しました：' + d.ledgerError; btn.textContent = '登録'; return; }
+    const msg = d.duplicated ? 'この割り勘は登録済みでした（二重登録は防いでいます）' : '割り勘を登録しました' + (led ? '（家計にも入れました）' : '');
+    IW.d = d; iwClose(); loadSummary();
+    showView(INPUT_FROM && INPUT_FROM !== 'input' ? INPUT_FROM : 'summary');
+    toast(msg, '続けて割り勘', () => { showView('input'); iwOpen(); });
+  } catch(e) { err.textContent = e.message + '（もう一度「登録」を押しても、二重には登録されません）'; btn.textContent = '登録'; iwRefresh(true); }
+}
+document.getElementById('inWkBtn').onclick = () => { if (IW.on) iwClose(); else { endEdit(); iwOpen(); } };
+document.getElementById('iwBox').addEventListener('change', e => {
+  if (e.target.id === 'iwProj') { iwLoad(e.target.value); return; }
+  if (e.target.id === 'iwExp') IW.expTouched = true;
+  iwRefresh();
+});
+document.getElementById('iwBox').addEventListener('input', e => {
+  if (e.target.id === 'iwMemo' && !IW.expTouched) {          // 件名から自分の分の科目を予想（自分で選んだら変えない）
+    const ex = document.getElementById('iwExp'), a = keywordAccount(e.target.value);
+    if (ex && a) ex.value = a.勘定科目ID;
+  }
+  if (e.target.id === 'iwExp') IW.expTouched = true;
+  iwRefresh();
+});
+document.getElementById('iwBox').addEventListener('click', e => {
+  const t = e.target.closest('[data-iwt]'); if (t && t.dataset.iwt !== IW.tab) { IW.tab = t.dataset.iwt; iwRender(); return; }
+  if (e.target.id === 'iwGo') iwSubmit();
+});
 
 // ---- 割り勘 ----
 const wk = { id: '', detail: null, equal: [], equalKey: '', seq: 0, timer: null, clientId: '' };
