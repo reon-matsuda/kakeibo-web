@@ -829,6 +829,7 @@
     </div></details>
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;">
   <strong>基本設定</strong>
+  <div id="stNow" class="note" style="margin-top:6px;background:#f6f8fc;border-radius:8px;padding:8px 10px;line-height:1.7;">いまの設定を読み込み中…</div>
   <div class="row"><div style="flex:1;"><label>貯蓄率（%）</label><input type="number" id="stSave" step="0.1"></div>
   <div style="flex:1;"><label>投資率（%）</label><input type="number" id="stInvest" step="0.1"></div></div>
   <div class="row"><div style="flex:1;"><label>期待利回り（%）</label><input type="number" id="stExp" step="0.1"></div>
@@ -4515,20 +4516,32 @@ $('view-warikan').addEventListener('change', (e) => {
 // ---- 設定（率・年払い固定費・ローン） ----
 function accName(id){ const a = (accountsCache || []).find(x => x.勘定科目ID === id); return a ? a.勘定科目名 : ''; }
 async function loadSettingsView(){
-  const err = document.getElementById('stErr'); err.textContent = '';
-  try {
-    const st = await rpc('getSettings', []);
-    document.getElementById('stSave').value = +(st.貯蓄率 * 100).toFixed(2);
-    document.getElementById('stInvest').value = +(st.投資率 * 100).toFixed(2);
-    document.getElementById('stExp').value = +(st.期待利回り * 100).toFixed(2);
+  // （v1.25）部分ごとに読み込む：どこかで失敗しても、ほかの設定値は表示する。失敗した部分は名前つきで知らせる
+  const err = document.getElementById('stErr'), fails = []; err.textContent = '';
+  const part = async (name, fn) => { try { await fn(); } catch(e) { fails.push(name + '：' + e.message); } };
+  let st = {}, accs = [];
+  await part('基本設定', async () => {
+    st = await rpc('getSettings', []) || {};
+    const pct = v => v === '' || v === undefined || v === null || isNaN(Number(v)) ? '' : +(Number(v) * 100).toFixed(2);
+    document.getElementById('stSave').value = pct(st.貯蓄率);
+    document.getElementById('stInvest').value = pct(st.投資率);
+    document.getElementById('stExp').value = pct(st.期待利回り);
     document.getElementById('stStart').value = st.集計開始月 || '';
     document.getElementById('stPre').value = st.開始前月の収入 === '' || st.開始前月の収入 === undefined ? '' : st.開始前月の収入;
-    const accs = await ensureAccounts();
+    const show = v => v === '' || v === undefined || v === null ? '（未設定）' : v;
+    document.getElementById('stNow').innerHTML = `いまの設定：貯蓄率 <b>${show(pct(st.貯蓄率))}%</b>／投資率 <b>${show(pct(st.投資率))}%</b>／期待利回り <b>${show(pct(st.期待利回り))}%</b>／集計開始月 <b>${esc(show(st.集計開始月))}</b>／開始前月の収入 <b>${st.開始前月の収入 === '' || st.開始前月の収入 === undefined ? '（未設定）' : yen(Number(st.開始前月の収入))}</b>`;
+  });
+  await part('勘定科目', async () => {
+    accs = await ensureAccounts() || [];
     document.getElementById('anAcc').innerHTML = accs.filter(a => a.分類 === '費用').map(a => `<option value="${a.勘定科目ID}">${esc(a.勘定科目名)}</option>`).join('');
-    const ann = await rpc('getAnnualFixed', []);
+  });
+  await part('年払い固定費', async () => {
+    const ann = await rpc('getAnnualFixed', []) || [];
     document.getElementById('annList').innerHTML = ann.map(a =>
       `<div class="line row" style="justify-content:space-between;"><span>${esc(a.名称)}　${yen(a.年額)}／初回 ${a.初回支払月}／積立開始 ${a.積立開始月}／${esc(accName(a.勘定科目ID))}</span><button class="btn small outline" data-del-ann="${a.ID}">削除</button></div>`).join('') || '<div class="sub">未登録</div>';
-    const ln = await rpc('getLoans', []);
+  });
+  await part('ローン', async () => {
+    const ln = await rpc('getLoans', []) || { loans: [] };
     document.getElementById('loanList').innerHTML = ln.loans.map(L => {
       const total = L.schedule.reduce((a, s) => a + (Number(s.返済額) || 0), 0);
       return `<div class="line" data-loan-box="${esc(L.ローンID)}" data-principal="${L.借入額}"><div class="row" style="justify-content:space-between;"><b>${esc(L.名称)}</b><span class="sub">${esc(L.状態)}</span></div>
@@ -4542,25 +4555,25 @@ async function loadSettingsView(){
        <button class="btn small outline" data-del-loan="${esc(L.ローンID)}" style="margin-top:8px;">ローンを削除</button></div>`;
     }).join('') || '<div class="sub">未登録</div>';
     document.querySelectorAll('[data-loan-box]').forEach(updateSchedSum);
-
-    // 割り勘の家計反映設定
+  });
+  await part('割り勘の家計反映', async () => {
     const opt = (list, sel) => '<option value="">（選択してください）</option>' + list.map(a => `<option value="${esc(a.勘定科目ID)}"${a.勘定科目ID === sel ? ' selected' : ''}>${esc(a.勘定科目名)}</option>`).join('');
     document.getElementById('lgMe').value = st['割り勘_自分の名前'] || '';
     document.getElementById('lgExp').innerHTML = opt(accs.filter(a => a.分類 === '費用'), st['割り勘_費用科目ID']);
     document.getElementById('lgPay').innerHTML = opt(accs.filter(a => a.分類 === '資産' || a.分類 === '負債'), st['割り勘_支払元科目ID']);
-    loadArchiveStatus();
-    // 他アプリ連携
+  });
+  loadArchiveStatus();
+  await part('他アプリとの連携', async () => {
     document.getElementById('svUrl').value = APP_URL;
-    const sv = await rpc('getServiceKeys', []);
+    const sv = await rpc('getServiceKeys', []) || [];
     document.getElementById('svList').innerHTML = sv.map(k => `<div class="line"><div class="row" style="justify-content:space-between;"><b>${esc(k.name)}</b><button class="btn small outline" data-sact="svRevoke" data-key="${esc(k.key)}">停止</button></div>
       <input readonly value="${esc(k.key)}" onclick="this.select()" style="margin-top:6px;font-size:12px;"><div class="sub">発行 ${esc(k.created)}　最終利用 ${esc(k.lastUsed || '（まだ）')}</div></div>`).join('') || '<div class="sub">発行済みのキーはありません</div>';
-    const ppl = await rpc('getPeople', []);
+  });
+  await part('人・割り勘メンバー', async () => {
+    const ppl = await rpc('getPeople', []) || [];
     document.getElementById('ppText').value = ppl.map(x => x.name).join('\n');
-    if (!document.getElementById('arMonth').value) {
-      const d = new Date(); d.setMonth(d.getMonth() - 12);
-      document.getElementById('arMonth').value = d.toISOString().slice(0, 7);
-    }
-  } catch(e) { err.textContent = e.message; }
+  });
+  if (fails.length) err.textContent = '一部の設定を読み込めませんでした（' + fails.join('／') + '）。ほかの項目は表示しています。';
 }
 document.getElementById('stSaveBtn').onclick = async () => {
   const msg = document.getElementById('stMsg'); msg.textContent = '';
@@ -4573,6 +4586,7 @@ document.getElementById('stSaveBtn').onclick = async () => {
       開始前月の収入: document.getElementById('stPre').value === '' ? '' : Number(document.getElementById('stPre').value)
     }]);
     msg.textContent = '保存しました'; loadSummary();
+    loadSettingsView();          // 「いまの設定」を保存後の値で出し直す
   } catch(e) { document.getElementById('stErr').textContent = e.message; }
 };
 document.getElementById('anAdd').onclick = async () => {
