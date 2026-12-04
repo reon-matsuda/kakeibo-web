@@ -459,6 +459,8 @@
   .iw-mem{display:flex;align-items:center;gap:10px;margin-top:8px;} .iw-mem span{flex:1;font-size:16px;} .iw-mem input{flex:0 0 52%;}
   .iw-tot{display:flex;justify-content:space-between;border-top:1px solid var(--line);margin-top:14px;padding-top:12px;font-size:18px;font-weight:800;}
   .btn.iw-go{background:#ec7b68;border-radius:99px;padding:14px;font-size:16px;}
+  .etbl tr.off td,.mr.off{opacity:.42;}
+  .mr.off .mm::after{content:'計算対象外';display:block;font-size:10px;color:var(--sub);}
   .linkbtn{background:none;border:none;color:var(--accent);font-size:12px;padding:4px 0;cursor:pointer;text-decoration:underline;}
 </style>
 </head>
@@ -742,6 +744,7 @@
   <div id="inCheck" class="sub" style="margin-top:8px;"></div>
   <div id="inErr" class="err"></div>
   <div id="inOk" class="ok"></div>
+  <label class="tg" style="justify-content:space-between;margin-top:14px;font-size:14px;color:var(--ink);"><span>計算対象<span class="sub" style="display:block;font-size:11px;">オフにすると収支・予算・円グラフに数えません（口座の残高は動きます）</span></span><input type="checkbox" id="inCalc" checked></label>
   <button class="btn" id="inSubmit" style="margin-top:12px;width:100%;">登録する</button>
 </div>
 
@@ -991,6 +994,7 @@ async function rpc(method, args){
   }
   if (json.m !== method) throw new Error('送信内容がサーバーへ届きませんでした');
   if (/^(save|update|delete|post|submit|restore|adjust)/.test(method) && typeof PC !== 'undefined') { PC.cache = {}; if (typeof AS !== 'undefined') AS.cache = {}; }   // 伝票が変わったら内訳を取り直す
+  if (method === 'getEntries' && json.result && Array.isArray(json.result.items)) json.result.items.forEach(exclNormalize);
   return json.result;
 }
 
@@ -1514,7 +1518,7 @@ function mobRows(list){
   list.forEach(i => { const e = LM.items[i], d = String(e.date).slice(0, 10), v = entView(e), [ic, col] = mobIcon(e);
     if (d !== cur) { cur = d; html += `<div class="md">${d.slice(0, 4)}年${Number(d.slice(5, 7))}月${Number(d.slice(8))}日（${lsDow(d)}）</div>`; }
     const amt = v.kind === '振替' ? '¥' + (-Math.abs(v.amount)).toLocaleString() : (v.amount < 0 ? '¥' + v.amount.toLocaleString() : '¥' + v.amount.toLocaleString());
-    html += `<button type="button" class="mr" data-mi="${i}"><span class="ci" style="background:${col}">${ic}</span><span class="mm">${v.kind === '振替' ? '(振替)' : ''}${esc(e.memo || '（内容なし）')}<small>${esc((v.cats.map(a => a.勘定科目名).join('・') || '振替') + ' ・ ' + v.money.join('・'))}</small></span><span class="ma ${v.kind === '収入' ? 'plus' : ''}">${amt}</span></button>`; });
+    html += `<button type="button" class="mr${v.off ? ' off' : ''}" data-mi="${i}"><span class="ci" style="background:${col}">${ic}</span><span class="mm">${v.kind === '振替' ? '(振替)' : ''}${esc(e.memo || '（内容なし）')}<small>${esc((v.cats.map(a => a.勘定科目名).join('・') || '振替') + ' ・ ' + v.money.join('・'))}</small></span><span class="ma ${v.kind === '収入' ? 'plus' : ''}">${amt}</span></button>`; });
   return html;
 }
 async function mobLoad(more){
@@ -1682,15 +1686,27 @@ document.getElementById('lsQ').addEventListener('input', () => {
 document.getElementById('lsMore').onclick = () => refreshLists(false);
 function openEntrySheet(e){
   const can = !e.warikan && !e.archived;
-  openSheet('伝票', `<div class="sub">${esc(e.date)}${e.type ? '　' + esc(e.type) : ''}</div>
+  const shown = e.excl ? exclRestore(e) : e;        // 計算対象外でも、元の科目で見せる
+  openSheet('伝票', `<div class="sub">${esc(e.date)}${shown.type ? '　' + esc(shown.type) : ''}${e.excl ? '　<span class="pill done">計算対象外</span>' : ''}</div>
     <div style="font-size:16px;margin-top:4px;">${esc(e.memo || '（摘要なし）')}</div>
     <div class="big">${yen(e.total)}</div>
-    ${e.lines.map(l => `<div class="ent"><span>${l.side}　${esc(l.account)}${l.segment && l.segment !== '家計' ? '（' + esc(l.segment) + '）' : ''}${l.bonus ? '［賞与］' : ''}</span><b class="amt">${yen(l.amount)}</b></div>`).join('')}
+    ${shown.lines.map(l => `<div class="ent"><span>${l.side}　${esc(l.account)}${l.segment && l.segment !== '家計' ? '（' + esc(l.segment) + '）' : ''}${l.bonus ? '［賞与］' : ''}</span><b class="amt">${yen(l.amount)}</b></div>`).join('')}
+    ${can && !entView(e).adj ? `<label class="tg" style="justify-content:space-between;margin-top:14px;font-size:14px;color:var(--ink);border-top:1px solid var(--line);padding-top:12px;"><span>計算対象<span class="sub" style="display:block;font-size:11px;">オフにすると収支・予算・円グラフに数えません（口座の残高はそのまま）</span></span><input type="checkbox" id="entCalc"${e.excl ? '' : ' checked'}></label>` : entView(e).adj ? '<div class="note" style="margin-top:12px;">残高修正などの伝票です。もともと収支・予算には数えません。</div>' : ''}
     ${can ? `<div class="row" style="margin-top:14px;"><button class="btn" id="entEdit">編集</button><button class="btn outline" id="entDel" style="color:var(--minus);border-color:var(--minus);">削除</button></div><div id="entMsg" class="err"></div>`
       : `<div class="note" style="margin-top:12px;">${e.warikan ? '割り勘から作った伝票です。直すときは「割り勘」タブの支払い履歴で「取り消す」から登録し直してください（人の口座とずれないように）。' : 'アーカイブ済みの伝票です。直すときは、メニューの「アーカイブを元に戻す」で戻してください。'}</div>`}`);
   OPEN_ENT = e;
 }
 let OPEN_ENT = null;
+document.getElementById('sheet').addEventListener('change', async ev => {
+  if (ev.target.id !== 'entCalc' || !OPEN_ENT) return;
+  const on = ev.target.checked, msg = document.getElementById('entMsg'); ev.target.disabled = true;
+  try {
+    await exclToggle(OPEN_ENT, on);
+    toast(on ? '計算対象に戻しました' : '計算対象から外しました（収支・予算に数えません）');
+    OPEN_ENT = null; closeSheet(); loadSummary();
+    if (!document.getElementById('view-lists').classList.contains('hidden')) await refreshLists(true);
+  } catch(err) { ev.target.checked = !on; ev.target.disabled = false; if (msg) msg.textContent = err.message; }
+});
 document.getElementById('sheet').addEventListener('click', async ev => {
   if (!OPEN_ENT) return;
   if (ev.target.id === 'entEdit') { const e = OPEN_ENT; closeSheet(); OPEN_ENT = null; startEdit(e); return; }
@@ -1716,6 +1732,10 @@ document.getElementById('lsBody').addEventListener('click', e => {
 // ---- 入出金（v1.25）：月 → 当月の収支 → カレンダー → 明細の表 ----
 /** 1件の伝票を「支出・収入・振替」と金額・口座・項目にまとめる */
 function entView(e){
+  if (e.excl) {                                  // 計算対象外：表示は元の科目・金額、合計には数えない
+    const v = entView(exclRestore(e));
+    return Object.assign(v, { exp: 0, inc: 0, simple: false, off: true });
+  }
   const m = accById(); let exp = 0, inc = 0; const money = [], cats = [];
   (e.lines || []).forEach(l => { const a = m[l.accountId], amt = Number(l.amount) || 0; if (!a) { money.push(l.account || ''); return; }
     if (a.分類 === '費用') { exp += l.side === '借方' ? amt : -amt; cats.push(a); }
@@ -1724,7 +1744,56 @@ function entView(e){
   const kind = inc > 0 ? '収入' : exp !== 0 ? '支出' : '振替';
   const amount = kind === '収入' ? inc : kind === '支出' ? -exp : Number(e.total) || 0;
   const simple = (e.lines || []).length === 2 && cats.length === 1 && !e.warikan && !e.archived;
-  return { kind, amount, exp, inc, money: Array.from(new Set(money)), cats: Array.from(new Set(cats.map(a => a.勘定科目ID))).map(id => m[id]), simple };
+  const adj = !cats.length && (e.lines || []).some(l => m[l.accountId] && m[l.accountId].分類 === '純資産');   // 残高修正などの伝票（もともと数えない）
+  return { kind, amount, exp, inc, money: Array.from(new Set(money)), cats: Array.from(new Set(cats.map(a => a.勘定科目ID))).map(id => m[id]), simple, off: adj, adj };
+}
+// ---- 計算対象のオン／オフ（v1.25）：サーバーを変えずに、費用・収益の科目を「残高調整（純資産）」に付け替えて外す ----
+/* 元の科目・種別・NWS は摘要の最後の印 ⟦計算対象外:0=E1,1=…;t=種別;n=NWS⟧ に残す（画面には出さない）。オンに戻すと元に戻す */
+const EXCL_RE = /\s*⟦計算対象外:([^⟧]*)⟧\s*$/;
+function exclNormalize(e){
+  if (!e || e.excl !== undefined) return e;
+  const mt = String(e.memo || '').match(EXCL_RE);
+  if (!mt) { e.excl = null; return e; }
+  const map = {}, info = { map, t: '', n: '' };
+  mt[1].split(';').forEach(part => { if (part.startsWith('t=')) info.t = part.slice(2); else if (part.startsWith('n=')) info.n = part.slice(2); else part.split(',').forEach(kv => { const [i, id] = kv.split('='); if (id) map[Number(i)] = id; }); });
+  e.excl = info; e.memo = String(e.memo).replace(EXCL_RE, '');
+  return e;
+}
+/** 計算対象外の伝票を、元の科目に戻した形にする（表示・編集用） */
+function exclRestore(e){
+  const m = accById();
+  const lines = (e.lines || []).map((l, i) => e.excl && e.excl.map[i] ? Object.assign({}, l, { accountId: e.excl.map[i], account: (m[e.excl.map[i]] || {}).勘定科目名 || l.account }) : l);
+  return Object.assign({}, e, { lines, type: e.excl ? e.excl.t : e.type, nws: e.excl ? e.excl.n : e.nws, excl: null });
+}
+/** 残高調整の科目（純資産）。無ければ作る */
+async function adjAccountId(){
+  let accs = await ensureAccounts();
+  let a = accs.find(x => x.分類 === '純資産' && /残高調整/.test(x.勘定科目名)) || accs.find(x => x.分類 === '純資産');
+  if (!a) {
+    await rpc('saveAccount', [{ 勘定科目ID: '', 勘定科目名: '残高調整', 分類: '純資産', 種別: '', 事業区分: '家計', 初期残高: 0, 家計反映対象: false, 投資フラグ: false, グループ: '' }]);
+    accountsCache = null; accs = await ensureAccounts();
+    a = accs.find(x => x.分類 === '純資産' && /残高調整/.test(x.勘定科目名));
+    if (!a) throw new Error('「残高調整」の科目を作れませんでした');
+  }
+  return a.勘定科目ID;
+}
+/** 送る伝票（body）を計算対象外の形にする */
+async function exclApply(body){
+  const m = accById(), map = [];
+  const cat = l => m[l.accountId] && (m[l.accountId].分類 === '費用' || m[l.accountId].分類 === '収益');
+  if (!body.lines.some(cat)) return {};                   // 費用・収益が無い（振替など）：もともと数えないので、そのまま
+  const adj = await adjAccountId();
+  const lines = body.lines.map((l, i) => cat(l) ? (map.push(i + '=' + l.accountId), Object.assign({}, l, { accountId: adj, segment: '家計', bonus: false })) : l);
+  const tag = ' ⟦計算対象外:' + map.join(',') + (body.typeOverride ? ';t=' + body.typeOverride : '') + (body.nwsOverride ? ';n=' + body.nwsOverride : '') + '⟧';
+  return { lines, memo: String(body.memo || '').replace(EXCL_RE, '') + tag, typeOverride: '', nwsOverride: '' };
+}
+/** 伝票の詳細から、計算対象を切り替える */
+async function exclToggle(e, on){
+  const base = e.excl ? exclRestore(e) : e;
+  let body = { date: String(base.date).slice(0, 10), memo: base.memo || '', typeOverride: base.type || '', nwsOverride: base.nws || '',
+    lines: base.lines.map(l => ({ side: l.side, accountId: l.accountId, amount: Number(l.amount) || 0, segment: l.segment || '家計', bonus: !!l.bonus, investOverride: l.investOverride === undefined ? '' : l.investOverride })) };
+  if (!on) body = Object.assign(body, await exclApply(body));
+  await rpc('updateEntry', [e.id, body]);
 }
 function lsDow(ds){ return '日月火水木金土'[new Date(ds.slice(0, 4), Number(ds.slice(5, 7)) - 1, Number(ds.slice(8, 10))).getDay()]; }
 function renderEntriesMF(){
@@ -1771,8 +1840,8 @@ function renderEntriesMF(){
     ${idx.map(i => { const e = LS.items[i], v = views[i], d = String(e.date).slice(0, 10);
       const amt = v.kind === '振替' ? `${yen(v.amount).replace('円', '')}<div class="sub" style="font-weight:400;">（振替）</div>` : `<span class="${v.amount < 0 ? 'minus' : 'plus'}">${v.amount > 0 ? '+' : ''}${v.amount.toLocaleString()}</span>`;
       const cat = v.simple ? `<select class="ecat" data-ecat="${i}" aria-label="項目">${catOpts(v.cats[0])}</select>` : v.cats.length ? esc(v.cats.map(a => a.勘定科目名).join('・')) : '<span class="sub">振替</span>';
-      const tags = (e.warikan ? ' <span class="pill">割り勘</span>' : '') + (e.archived ? ' <span class="pill done">アーカイブ</span>' : '') + (v.kind === '収入' && v.exp > 0 ? ' <span class="pill">天引き ' + yen(v.exp) + '</span>' : '');
-      return `<tr class="ent-row${v.kind === '振替' ? ' tr' : ''}" data-ent="${i}" tabindex="0">
+      const tags = (v.off ? ' <span class="pill done">計算対象外</span>' : '') + (e.warikan ? ' <span class="pill">割り勘</span>' : '') + (e.archived ? ' <span class="pill done">アーカイブ</span>' : '') + (v.kind === '収入' && v.exp > 0 ? ' <span class="pill">天引き ' + yen(v.exp) + '</span>' : '');
+      return `<tr class="ent-row${v.kind === '振替' ? ' tr' : ''}${v.off ? ' off' : ''}" data-ent="${i}" tabindex="0">
         <td class="dt">${month ? '' : esc(d.slice(0, 4)) + '/'}${esc(d.slice(5).replace('-', '/'))}<span class="sub">(${lsDow(d)})</span></td>
         <td>${esc(e.memo || '（内容なし）')}${tags}<div class="m-sub">${esc(v.cats.map(a => a.勘定科目名).join('・') || '振替')} ・ ${esc(v.money.join('・'))}</div></td>
         <td class="amt">${amt}</td>
@@ -3829,6 +3898,7 @@ document.getElementById('inSubmit').onclick = async () => {
       typeOverride: typeToSend(), lines: readLines().filter(l => l.amount > 0),
       nwsOverride: document.getElementById('inNwsBox').classList.contains('hidden') ? '' : document.getElementById('inNws').value };
     if (!document.getElementById('inType').value) throw new Error('種別を選んでください');
+    if (!document.getElementById('inCalc').checked) Object.assign(body, await exclApply(body));   // 計算対象外：費用・収益の科目を残高調整に付け替える
     if (EDIT) {                                         // 履歴から開いた伝票を直す
       await rpc('updateEntry', [EDIT.id, body]);
       endEdit(); loadSummary();
@@ -3846,6 +3916,7 @@ document.getElementById('inSubmit').onclick = async () => {
     const done = result.duplicated ? 'この伝票は登録済みでした（前に送った分が届いていました）' : '登録しました';
     okEl.textContent = done + (result.duplicated ? '' : '（伝票ID: ' + result.伝票ID + '）');
     clearDraft();
+    document.getElementById('inCalc').checked = true;
     document.getElementById('inMemo').value = '';
     document.getElementById('inLines').innerHTML = '';
     TYPE_MANUAL = false; salReset(); resetSuggest();
@@ -3873,6 +3944,7 @@ function endEdit(){
   document.getElementById('inSubmit').textContent = '登録する';
   document.getElementById('inEditNote').classList.add('hidden');
   document.getElementById('inMemo').value = ''; document.getElementById('inType').value = ''; TYPE_MANUAL = false;
+  document.getElementById('inCalc').checked = true;
   document.getElementById('inDate').value = localToday();
   document.getElementById('inLines').innerHTML = '';
   salReset(); SM.choice = 'simple';
@@ -3882,7 +3954,8 @@ async function startEdit(e){
   showView('input');
 }
 async function fillEdit(){
-  const e = EDIT.entry;
+  const e0 = EDIT.entry, e = e0.excl ? exclRestore(e0) : e0;     // 計算対象外の伝票は、元の科目に戻して開く
+  document.getElementById('inCalc').checked = !e0.excl;
   document.getElementById('inTitle').textContent = '伝票を編集';
   document.getElementById('inSubmit').textContent = '更新する';
   const note = document.getElementById('inEditNote');
