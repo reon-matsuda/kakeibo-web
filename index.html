@@ -993,14 +993,14 @@ async function rpc(method, args){
     throw new Error(msg);
   }
   if (json.m !== method) throw new Error('送信内容がサーバーへ届きませんでした');
-  if (/^(save|update|delete|post|submit|restore|adjust)/.test(method) && typeof PC !== 'undefined') { PC.cache = {}; if (typeof AS !== 'undefined') AS.cache = {}; }   // 伝票が変わったら内訳を取り直す
+  if (/^(save|update|delete|post|submit|restore|adjust|setEntry)/.test(method) && typeof PC !== 'undefined') { PC.cache = {}; if (typeof AS !== 'undefined') AS.cache = {}; }   // 伝票が変わったら内訳を取り直す
   if (method === 'getEntries' && json.result && Array.isArray(json.result.items)) json.result.items.forEach(exclNormalize);
   return json.result;
 }
 
 // ---- キーゲート ----
 let ME = { mode: 'owner' };
-const NEED_SERVER_BUILD = 24;   // この画面が必要とするサーバーの版（Code.gs の SERVER_BUILD）
+const NEED_SERVER_BUILD = 25;   // この画面が必要とするサーバーの版（Code.gs の SERVER_BUILD）
 async function showApp(){
   const gateErr = document.getElementById('gateErr');
   try {
@@ -1687,11 +1687,11 @@ document.getElementById('lsMore').onclick = () => refreshLists(false);
 function openEntrySheet(e){
   const can = !e.warikan && !e.archived;
   const shown = e.excl ? exclRestore(e) : e;        // 計算対象外でも、元の科目で見せる
-  openSheet('伝票', `<div class="sub">${esc(e.date)}${shown.type ? '　' + esc(shown.type) : ''}${e.excl ? '　<span class="pill done">計算対象外</span>' : ''}</div>
+  openSheet('伝票', `<div class="sub">${esc(e.date)}${shown.type ? '　' + esc(shown.type) : ''}${e.excl || e.exclude ? '　<span class="pill done">計算対象外</span>' : ''}</div>
     <div style="font-size:16px;margin-top:4px;">${esc(e.memo || '（摘要なし）')}</div>
     <div class="big">${yen(e.total)}</div>
     ${shown.lines.map(l => `<div class="ent"><span>${l.side}　${esc(l.account)}${l.segment && l.segment !== '家計' ? '（' + esc(l.segment) + '）' : ''}${l.bonus ? '［賞与］' : ''}</span><b class="amt">${yen(l.amount)}</b></div>`).join('')}
-    ${can && !entView(e).adj ? `<label class="tg" style="justify-content:space-between;margin-top:14px;font-size:14px;color:var(--ink);border-top:1px solid var(--line);padding-top:12px;"><span>計算対象<span class="sub" style="display:block;font-size:11px;">オフにすると収支・予算・円グラフに数えません（口座の残高はそのまま）</span></span><input type="checkbox" id="entCalc"${e.excl ? '' : ' checked'}></label>` : entView(e).adj ? '<div class="note" style="margin-top:12px;">残高修正などの伝票です。もともと収支・予算には数えません。</div>' : ''}
+    ${can && !entView(e).adj ? `<label class="tg" style="justify-content:space-between;margin-top:14px;font-size:14px;color:var(--ink);border-top:1px solid var(--line);padding-top:12px;"><span>計算対象<span class="sub" style="display:block;font-size:11px;">オフにすると収支・予算・円グラフに数えません（口座の残高はそのまま）</span></span><input type="checkbox" id="entCalc"${e.excl || e.exclude ? '' : ' checked'}></label>` : entView(e).adj ? '<div class="note" style="margin-top:12px;">残高修正などの伝票です。もともと収支・予算には数えません。</div>' : ''}
     ${can ? `<div class="row" style="margin-top:14px;"><button class="btn" id="entEdit">編集</button><button class="btn outline" id="entDel" style="color:var(--minus);border-color:var(--minus);">削除</button></div><div id="entMsg" class="err"></div>`
       : `<div class="note" style="margin-top:12px;">${e.warikan ? '割り勘から作った伝票です。直すときは「割り勘」タブの支払い履歴で「取り消す」から登録し直してください（人の口座とずれないように）。' : 'アーカイブ済みの伝票です。直すときは、メニューの「アーカイブを元に戻す」で戻してください。'}</div>`}`);
   OPEN_ENT = e;
@@ -1732,6 +1732,10 @@ document.getElementById('lsBody').addEventListener('click', e => {
 // ---- 入出金（v1.25）：月 → 当月の収支 → カレンダー → 明細の表 ----
 /** 1件の伝票を「支出・収入・振替」と金額・口座・項目にまとめる */
 function entView(e){
+  if (e.exclude) {                               // （サーバー build 25〜）計算対象外：表示はそのまま、合計には数えない
+    const v = entView(Object.assign({}, e, { exclude: false }));
+    return Object.assign(v, { exp: 0, inc: 0, off: true });
+  }
   if (e.excl) {                                  // 計算対象外：表示は元の科目・金額、合計には数えない
     const v = entView(exclRestore(e));
     return Object.assign(v, { exp: 0, inc: 0, simple: false, off: true });
@@ -1787,8 +1791,16 @@ async function exclApply(body){
   const tag = ' ⟦計算対象外:' + map.join(',') + (body.typeOverride ? ';t=' + body.typeOverride : '') + (body.nwsOverride ? ';n=' + body.nwsOverride : '') + '⟧';
   return { lines, memo: String(body.memo || '').replace(EXCL_RE, '') + tag, typeOverride: '', nwsOverride: '' };
 }
+const srvExcl = () => Number(ME && ME.build) >= 25;    // サーバーに「計算対象外」の欄がある（Code.gs v1.25〜）
 /** 伝票の詳細から、計算対象を切り替える */
 async function exclToggle(e, on){
+  if (srvExcl()) {
+    if (!e.excl) return rpc('setEntryExclude', [e.id, !on]);          // 印だけ切り替える（明細はそのまま）
+    // 昨日までの方法（残高調整に付け替え）で外した伝票：元の科目に戻して、正式な欄に移す
+    const b = exclRestore(e);
+    return rpc('updateEntry', [e.id, { date: String(b.date).slice(0, 10), memo: b.memo || '', typeOverride: b.type || '', nwsOverride: b.nws || '', exclude: !on,
+      lines: b.lines.map(l => ({ side: l.side, accountId: l.accountId, amount: Number(l.amount) || 0, segment: l.segment || '家計', bonus: !!l.bonus, investOverride: l.investOverride === undefined ? '' : l.investOverride })) }]);
+  }
   const base = e.excl ? exclRestore(e) : e;
   let body = { date: String(base.date).slice(0, 10), memo: base.memo || '', typeOverride: base.type || '', nwsOverride: base.nws || '',
     lines: base.lines.map(l => ({ side: l.side, accountId: l.accountId, amount: Number(l.amount) || 0, segment: l.segment || '家計', bonus: !!l.bonus, investOverride: l.investOverride === undefined ? '' : l.investOverride })) };
@@ -2047,6 +2059,7 @@ async function pcFetch(from, to){
 }
 /** 伝票から、科目ごとの金額と分類（種別・事業区分）をまとめる */
 function pcAggregate(items){
+  items = items.filter(e => !e.exclude);              // （v1.25）計算対象外の伝票は数えない
   const m = accById(), out = {}, inc = {};
   const add = (map, id, a, kind, seg, v) => { const k = id + '|' + kind + '|' + seg; (map[k] = map[k] || { id, name: a ? a.勘定科目名 : '（不明な科目）', big: a ? (String(a.グループ || '').trim() || a.勘定科目名) : '（不明）', kind, seg, v: 0 }).v += v; };
   items.forEach(e => {
@@ -3898,7 +3911,8 @@ document.getElementById('inSubmit').onclick = async () => {
       typeOverride: typeToSend(), lines: readLines().filter(l => l.amount > 0),
       nwsOverride: document.getElementById('inNwsBox').classList.contains('hidden') ? '' : document.getElementById('inNws').value };
     if (!document.getElementById('inType').value) throw new Error('種別を選んでください');
-    if (!document.getElementById('inCalc').checked) Object.assign(body, await exclApply(body));   // 計算対象外：費用・収益の科目を残高調整に付け替える
+    if (srvExcl()) body.exclude = !document.getElementById('inCalc').checked;                       // サーバー build 25〜：正式な欄に入れる
+    else if (!document.getElementById('inCalc').checked) Object.assign(body, await exclApply(body));   // 古いサーバー：費用・収益の科目を残高調整に付け替える
     if (EDIT) {                                         // 履歴から開いた伝票を直す
       await rpc('updateEntry', [EDIT.id, body]);
       endEdit(); loadSummary();
@@ -3955,7 +3969,7 @@ async function startEdit(e){
 }
 async function fillEdit(){
   const e0 = EDIT.entry, e = e0.excl ? exclRestore(e0) : e0;     // 計算対象外の伝票は、元の科目に戻して開く
-  document.getElementById('inCalc').checked = !e0.excl;
+  document.getElementById('inCalc').checked = !(e0.excl || e0.exclude);
   document.getElementById('inTitle').textContent = '伝票を編集';
   document.getElementById('inSubmit').textContent = '更新する';
   const note = document.getElementById('inEditNote');
