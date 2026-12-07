@@ -461,6 +461,21 @@
   .btn.iw-go{background:#ec7b68;border-radius:99px;padding:14px;font-size:16px;}
   .etbl tr.off td,.mr.off{opacity:.42;}
   .mr.off .mm::after{content:'計算対象外';display:block;font-size:10px;color:var(--sub);}
+  /* ---- v1.25：割り勘のメンバー選び（選んだ人を札で表示・名前で検索） ---- */
+  .wk-sel{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;padding:8px;border:1px dashed var(--line);border-radius:10px;min-height:40px;align-items:center;}
+  .wk-sel .chip{display:inline-flex;align-items:center;gap:4px;background:var(--accent);color:#fff;border-radius:99px;padding:5px 6px 5px 12px;font-size:14px;font-weight:700;}
+  .wk-sel .chip.me{background:#5f7d95;padding-right:12px;}
+  .wk-sel .chip button{border:none;background:rgba(255,255,255,.25);color:#fff;border-radius:99px;width:22px;height:22px;cursor:pointer;font-size:12px;line-height:1;}
+  .wk-cands{margin-top:4px;border:1px solid var(--line);border-radius:10px;max-height:240px;overflow-y:auto;background:var(--card,#fff);}
+  .wk-cands:empty{display:none;}
+  .wk-cands .wk-opt{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:none;border-bottom:1px solid var(--line);background:none;padding:10px 12px;font-size:15px;cursor:pointer;color:inherit;}
+  .wk-cands .wk-opt:last-child{border-bottom:none;}
+  .wk-cands .wk-opt:hover,.wk-cands .wk-opt:focus{background:rgba(0,0,0,.05);}
+  .wk-cands .wk-opt .plus{color:var(--accent);font-weight:700;}
+  .wk-cands .wk-opt .sub{font-size:12px;flex:1;}
+  .wk-cands .wk-opt .nm{white-space:nowrap;}
+  .wk-cands .wk-opt.new{color:var(--accent);font-weight:700;}
+  .wk-cands .hint{padding:8px 12px;font-size:12px;color:var(--sub);}
   .linkbtn{background:none;border:none;color:var(--accent);font-size:12px;padding:4px 0;cursor:pointer;text-decoration:underline;}
 </style>
 </head>
@@ -926,8 +941,12 @@
     <details>
       <summary>＋ 新しいプロジェクトを作る</summary>
       <label>プロジェクト名</label><input id="wkNewName" placeholder="例：沖縄旅行">
-      <label>メンバー（人の口座から選ぶ。自分は自動で入ります）</label><input id="wkNewMembers" placeholder="下の名前を押して選ぶ">
-      <div id="wkPeople" class="row" style="flex-wrap:wrap;gap:6px;margin-top:6px;"></div>
+      <label>メンバー（人の口座から選ぶ。自分は自動で入ります）</label>
+      <input id="wkMemQ" placeholder="名前を入れて探す（例：あやか）" autocomplete="off">
+      <div id="wkPeople" class="wk-cands"></div>
+      <div id="wkSel" class="wk-sel" aria-live="polite"></div>
+      <input type="hidden" id="wkNewMembers">
+      <button type="button" class="btn small outline" data-act="newPerson" style="margin-top:6px;">＋ 新しい人の口座を作る</button>
       <button class="btn small" id="wkNewBtn" data-act="newProject" style="margin-top:8px;">作成</button>
     </details>
   </div>
@@ -4303,13 +4322,64 @@ function newClientId(){ return 'c' + Date.now().toString(36) + Math.random().toS
 function wkErr(t){ $('wkErr').textContent = t || ''; }
 
 let peopleCache = null;
+// ---- 新しいプロジェクトのメンバー選び（v1.25）：選んだ人を札で見せる・名前で検索・既にある口座はそのまま使う ----
+const WKN = { sel: [] };
+const PERSON_GROUP = '貸し借り（人）';
+/** 名前を比べるための形（全角半角・空白・カタカナ／ひらがなの違いを無視） */
+function wkKey(s){ return String(s || '').normalize('NFKC').replace(/\s+/g, '').toLowerCase().replace(/[ァ-ヶ]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)); }
+function wkSyncHidden(){ $('wkNewMembers').value = WKN.sel.join('、'); }
+function wkRenderMembers(){
+  if (!$('wkSel')) return;
+  const me = peopleCache && peopleCache.me, people = (peopleCache && peopleCache.people) || [];
+  $('wkSel').innerHTML = (me ? `<span class="chip me" title="自分は自動で入ります">自分（${esc(me)}）</span>` : '') +
+    WKN.sel.map(n => `<span class="chip">${esc(n)}<button type="button" data-act="unpick" data-name="${esc(n)}" aria-label="${esc(n)}を外す">✕</button></span>`).join('') +
+    (WKN.sel.length ? `<span class="sub" style="margin-left:auto;">${WKN.sel.length + (me ? 1 : 0)}人</span>` : '<span class="sub">まだ誰も選んでいません。下から選んでください</span>');
+  const q = wkKey($('wkMemQ').value);
+  if (!q && document.activeElement !== $('wkMemQ')) { $('wkPeople').innerHTML = (peopleCache && !peopleCache.me ? '<div class="err" style="padding:8px;">先にメニューの「割り勘を家計に反映する設定」で自分の名前を入れてください</div>' : ''); return; }
+  const isPick = n => WKN.sel.some(x => wkKey(x) === wkKey(n));
+  const hit = people.filter(n => !isPick(n) && (!q || wkKey(n).indexOf(q) >= 0));
+  // 人の口座ではないけれど、名前が合う資産の口座（グループを「貸し借り（人）」に移せば使える）
+  const others = q ? (accountsCache || []).filter(a => a.勘定科目名 && people.indexOf(a.勘定科目名) < 0 && wkKey(a.勘定科目名).indexOf(q) >= 0 && wkKey(a.勘定科目名) !== wkKey(me)).slice(0, 6) : [];
+  const exact = q && (people.some(n => wkKey(n) === q) || (accountsCache || []).some(a => wkKey(a.勘定科目名) === q) || wkKey(me) === q);
+  $('wkPeople').innerHTML =
+    hit.map(n => `<button type="button" class="wk-opt" data-act="addPerson" data-name="${esc(n)}"><span class="plus">＋</span>${esc(n)}</button>`).join('') +
+    others.map(a => `<button type="button" class="wk-opt" data-act="convPerson" data-id="${esc(a.勘定科目ID)}"><span class="plus">＋</span><span class="nm">${esc(a.勘定科目名)}</span><span class="sub">（今は「${esc(a.グループ || a.分類)}」の口座。選ぶと人の口座にして使います）</span></button>`).join('') +
+    (q && !exact ? `<button type="button" class="wk-opt new" data-act="newPersonQ">＋「${esc($('wkMemQ').value.trim())}」を新しい人の口座として作る</button>` : '') +
+    (!hit.length && !others.length && q && exact && isPick(q) ? '<div class="hint">その人はもう選んであります</div>' : '') +
+    (!q && !people.length ? '<div class="hint">人の口座（グループ「貸し借り（人）」）がまだありません。名前を入れて探すか、新しく作ってください。</div>' : '') +
+    (peopleCache && !peopleCache.me ? '<div class="err" style="width:100%;">先にメニューの「割り勘を家計に反映する設定」で自分の名前を入れてください</div>' : '');
+}
+function wkPick(n){
+  if (!WKN.sel.some(x => wkKey(x) === wkKey(n))) WKN.sel.push(n);
+  $('wkMemQ').value = ''; wkSyncHidden(); wkRenderMembers(); $('wkMemQ').focus();
+}
+/** 名前の人の口座を用意する：あればそれ、資産の口座なら人の口座に移す、無ければ作る。使う名前を返す */
+async function ensurePersonAccount(name){
+  const n = String(name || '').trim(); if (!n) return '';
+  await ensureAccounts();
+  const people = (peopleCache && peopleCache.people) || [];
+  const p = people.find(x => wkKey(x) === wkKey(n)); if (p) return p;
+  if (peopleCache && wkKey(peopleCache.me) === wkKey(n)) throw new Error('「' + n + '」は自分の名前です（自分は自動で入ります）');
+  const a = (accountsCache || []).find(x => wkKey(x.勘定科目名) === wkKey(n));
+  if (a) return convertToPerson(a);
+  await rpc('saveAccount', [{ 勘定科目名: n, 分類: '資産', グループ: PERSON_GROUP, 事業区分: '家計', 初期残高: 0, 家計反映対象: false }]);
+  accountsCache = null; LS.masters = null; await loadPeopleChips(true);
+  return n;
+}
+/** すでにある口座を人の口座（貸し借り（人））にする。値はそのまま、グループだけ変える */
+async function convertToPerson(a){
+  if (a.分類 !== '資産') throw new Error('「' + a.勘定科目名 + '」は' + a.分類 + 'の科目なので、人の口座にはできません。口座タブで別の名前の人の口座を作ってください');
+  if (!confirm('「' + a.勘定科目名 + '」の口座（今のグループ：' + (a.グループ || 'その他の資産') + '）を、人の口座（貸し借り（人））にして割り勘で使います。残高はそのままです。よろしいですか？')) return '';
+  await rpc('saveAccount', [Object.assign({}, a, { グループ: PERSON_GROUP })]);
+  accountsCache = null; LS.masters = null; await loadPeopleChips(true);
+  return a.勘定科目名;
+}
 /** 割り勘のメンバー候補＝人の口座（v1.12：名前は必ず口座名） */
 async function loadPeopleChips(force){
   try {
     if (!peopleCache || force) peopleCache = await rpc('getWarikanPeople', []);
-    $('wkPeople').innerHTML = peopleCache.people.map(n => `<button class="btn small outline" data-act="addPerson" data-name="${esc(n)}">＋${esc(n)}</button>`).join('') +
-      '<button class="btn small" data-act="newPerson">＋ 新しい人の口座</button>' +
-      (peopleCache.me ? '' : '<div class="err" style="width:100%;">先にメニューの「割り勘を家計に反映する設定」で自分の名前を入れてください</div>');
+    await ensureAccounts();
+    wkRenderMembers();
     if (wk.detail && ME.mode === 'owner' && $('wkAddName')) renderTools(wk.detail, wk.detail.project.ステータス === '精算済み');   // 追加できる人の候補を出し直す
   } catch(e) { /* 候補が出ないだけなので無視 */ }
 }
@@ -4524,16 +4594,28 @@ async function loadFriendKeys(){
   } catch(e) { wkErr(e.message); }
 }
 
+$('wkMemQ').addEventListener('input', () => wkRenderMembers());
+$('wkMemQ').addEventListener('focus', () => wkRenderMembers());
+$('wkMemQ').addEventListener('blur', () => setTimeout(() => { if (document.activeElement && document.activeElement.closest && document.activeElement.closest('#wkPeople')) return; wkRenderMembers(); }, 200));
+$('wkMemQ').addEventListener('keydown', e => {          // Enter：候補が1つならそれを選ぶ
+  if (e.key !== 'Enter') return; e.preventDefault();
+  const bs = $('wkPeople').querySelectorAll('[data-act="addPerson"],[data-act="convPerson"]'); if (bs.length === 1) bs[0].click();
+});
 $('view-warikan').addEventListener('click', async (e) => {
   const b = e.target.closest('[data-act]'); if (!b) return;
   const act = b.dataset.act; wkErr('');
   try {
     if (act === 'submitPayment') return wfSubmit();
+    if (act === 'unpick') { WKN.sel = WKN.sel.filter(x => x !== b.dataset.name); wkSyncHidden(); return wkRenderMembers(); }
+    if (act === 'convPerson') { const a = (accountsCache || []).find(x => x.勘定科目ID === b.dataset.id); const n = a && await convertToPerson(a); if (n) wkPick(n); return; }
+    if (act === 'newPersonQ') { const n = await ensurePersonAccount($('wkMemQ').value); if (n) wkPick(n); return; }
     if (act === 'newProject') {
-      const members = $('wkNewMembers').value.split(/[、,，]+/).map(x => x.trim()).filter(Boolean);
+      const members = WKN.sel.slice();
+      if (!$('wkNewName').value.trim()) throw new Error('プロジェクト名を入れてください');
+      if (!members.length) throw new Error('メンバーを1人以上選んでください（自分は自動で入ります）');
       if (peopleCache && peopleCache.me && members.indexOf(peopleCache.me) < 0) members.unshift(peopleCache.me);
       const r = await rpc('createWarikanProject', [$('wkNewName').value, members]);
-      $('wkNewName').value = ''; $('wkNewMembers').value = '';
+      $('wkNewName').value = ''; WKN.sel = []; wkSyncHidden(); $('wkMemQ').value = ''; wkRenderMembers();
       return loadWarikanProjects(r.プロジェクトID);
     }
     if (act === 'cancelPay') {
@@ -4560,20 +4642,15 @@ $('view-warikan').addEventListener('click', async (e) => {
       return;
     }
     if (act === 'newPerson' || act === 'newPersonAdd') {
-      const n = (prompt('新しい人の口座の名前（割り勘でもこの名前を使います）') || '').trim();
+      const n0 = (prompt('新しい人の口座の名前（割り勘でもこの名前を使います）') || '').trim();
+      if (!n0) return;
+      const n = await ensurePersonAccount(n0);           // 同じ名前の口座がすでにあれば、それを使う（作り直さない）
       if (!n) return;
-      await rpc('saveAccount', [{ 勘定科目名: n, 分類: '資産', グループ: '貸し借り（人）', 事業区分: '家計', 初期残高: 0, 家計反映対象: false }]);
-      accountsCache = null; LS.masters = null;
-      await loadPeopleChips(true);
-      if (act === 'newPerson') { const el = $('wkNewMembers'); el.value = el.value.split(/[、,，]+/).map(x => x.trim()).filter(Boolean).concat([n]).join('、'); }
+      if (act === 'newPerson') wkPick(n);
       else { const d = await rpc('addWarikanMember', [wk.id, n]); renderWarikan(d); }
       return;
     }
-    if (act === 'addPerson') {
-      const el = $('wkNewMembers'); const cur = el.value.split(/[、,，]+/).map(x => x.trim()).filter(Boolean);
-      if (cur.indexOf(b.dataset.name) < 0) cur.push(b.dataset.name);
-      el.value = cur.join('、'); return;
-    }
+    if (act === 'addPerson') { wkPick(b.dataset.name); return; }
     if (act === 'postOne') {
       const row = b.closest('[data-todo]'), ex = row && row.querySelector('.td-exp'), fr = row && row.querySelector('.td-from');
       if (ex && !ex.value) throw new Error('「' + (row.querySelector('b').textContent) + '」の科目を選んでください');
