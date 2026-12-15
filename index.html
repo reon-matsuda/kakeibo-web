@@ -4330,12 +4330,43 @@ document.getElementById('smSwap').onclick = () => {
   c.value = a.value; a.value = cv; SM.accTouched = true; smWrite(false);
 };
 function smToDetail(){ SM.choice = 'detail'; checkBalance(); }
+/** （v1.25）2行の伝票で、かんたん入力で選べない科目（事業主借などの純資産・同じ口座どうし）が入っているときは、
+ *  よく使う口座に置き換えてかんたん入力にする。置き換えた内容を返す（できなければ null） */
+function smCoerce(){
+  const rows = Array.from(document.querySelectorAll('#inLines .line')); if (rows.length !== 2) return null;
+  const m = accById(), get = r => m[r.querySelector('.ln-account').value];
+  let dRow = rows.find(r => r.querySelector('.ln-side').value === '借方'), cRow = rows.find(r => r.querySelector('.ln-side').value === '貸方');
+  if (!dRow || !cRow) { dRow = rows[0]; cRow = rows[1]; dRow.querySelector('.ln-side').value = '借方'; cRow.querySelector('.ln-side').value = '貸方'; }
+  const D = get(dRow), C = get(cRow);
+  const money = (accountsCache || []).filter(isMoney);
+  const pickMoney = (kind, not) => { const last = lsGet('kb_sm_acc_' + kind); const ok = id => id && id !== not && money.some(a => a.勘定科目ID === id);
+    return ok(last) ? last : ((money.find(a => a.グループ === '銀行' && a.勘定科目ID !== not) || money.find(a => a.グループ !== '貸し借り（人）' && a.勘定科目ID !== not) || {}).勘定科目ID); };
+  let fixRow = null, newId = '', kind = '';
+  if (C && C.分類 === '収益') { kind = '収入'; if (!isMoney(D)) { fixRow = dRow; newId = pickMoney('収入'); } }
+  else if (D && D.分類 === '費用') { kind = '支出'; if (!isMoney(C)) { fixRow = cRow; newId = pickMoney('支出'); } }
+  else if (isMoney(D) && !isMoney(C)) { kind = '振替'; fixRow = cRow; newId = pickMoney('振替', D.勘定科目ID); }
+  else if (isMoney(C) && !isMoney(D)) { kind = '振替'; fixRow = dRow; newId = pickMoney('振替', C.勘定科目ID); }
+  else return null;
+  if (fixRow && !newId) return null;
+  const before = fixRow ? get(fixRow) : null;
+  if (fixRow) fixRow.querySelector('.ln-account').value = newId;
+  const amt = Math.max(Number(dRow.querySelector('.ln-amount').value) || 0, Number(cRow.querySelector('.ln-amount').value) || 0);
+  [dRow, cRow].forEach(r => { r.querySelector('.ln-amount').value = amt || ''; });
+  return { kind, before, after: fixRow ? m[newId] : null };
+}
 function smToSimple(){
   const err = document.getElementById('inErr'); err.textContent = '';
-  if (SAL.on) { err.textContent = '給与明細の形で入れている間は、かんたん入力にできません（「ふつうの入力に戻す」を押してください）'; return; }
-  if (!smMap()) { err.textContent = 'この伝票は、かんたん入力では表せません（借方1行・貸方1行で、収入・支出・振替のどれかの形のときだけ）。いらない明細を ✕ で消すと切り替えられます。'; return; }
+  const say = t => { err.textContent = t; toast(t); };      // 画面の下だけだと気づけないので、トーストでも出す
+  if (SAL.on) { say('給与明細・報酬の明細で入れている間は、かんたん入力にできません（「ふつうの入力に戻す」を押してください）'); return; }
+  let fixed = null;
+  if (!smMap()) {
+    fixed = smCoerce();
+    if (!fixed || !smMap()) { say('この伝票は、かんたん入力では表せません（借方1行・貸方1行のときだけ）。いらない明細を ✕ で消すと切り替えられます。'); return; }
+    LINES_TOUCHED = true;
+  }
   if (TYPE_MANUAL && document.getElementById('inType').value !== autoType()) TYPE_MANUAL = false;    // かんたん入力では種別は科目どおり
   SM.choice = 'simple'; checkBalance(); smWrite(false);        // 借方と貸方の金額をそろえる
+  if (fixed && fixed.before && fixed.after) toast('「' + fixed.before.勘定科目名 + '」はかんたん入力では選べないので、「' + fixed.after.勘定科目名 + '」にしました（違えば選び直してください）');
 }
 document.getElementById('inModeBtn').onclick = () => { if (SM.on) smToDetail(); else smToSimple(); };
 document.getElementById('smNote').addEventListener('click', e => { if (e.target.closest('[data-sm-detail]')) smToDetail(); });
