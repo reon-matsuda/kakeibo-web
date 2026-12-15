@@ -19,6 +19,12 @@
   h1{font-size:18px;margin:0;}
   .card{background:var(--card);border-radius:12px;padding:16px;margin:0 16px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
   label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px;}
+  /* v1.25：入力画面でその場で科目・口座を作る */
+  .labrow{display:flex;align-items:center;gap:8px;margin:12px 0 4px;}
+  .labrow label{margin:0;}
+  .newpill{border:none;background:#eef1f4;color:var(--sub);font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;cursor:pointer;white-space:nowrap;}
+  .newpill:hover{background:#e2e7ec;color:var(--accent);}
+  .pk-new{display:block;width:100%;text-align:left;border:1px dashed var(--accent);background:none;color:var(--accent);font-weight:700;border-radius:10px;padding:10px 12px;margin-top:8px;cursor:pointer;font-size:14px;}
   input,select{width:100%;padding:10px;border:1px solid #ccc;border-radius:8px;font-size:15px;}
   .row{display:flex;gap:8px;align-items:center;}
   .line{border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:8px;}
@@ -698,10 +704,10 @@
   <input type="text" id="inMemo" placeholder="例：スーパーで食材">
   <div id="inSuggest" class="hidden" aria-live="polite"></div>
   <div id="smBody" class="sm-only">
-    <label id="smCatLab">項目（何に使った？）</label>
+    <div class="labrow"><label id="smCatLab">項目（何に使った？）</label><button type="button" class="newpill" data-new-for="smCat">＋新規</button></div>
     <div class="smrow"><select id="smCat"></select><button type="button" class="btn small outline" data-find-for="smCat" aria-label="項目を探す">🔍</button></div>
     <div class="smswap hidden" id="smSwapBox"><button type="button" class="btn small outline" id="smSwap">⇅ 出金元と入金先を入れ替える</button></div>
-    <label id="smAccLab">支払い元（どこから払った？）</label>
+    <div class="labrow"><label id="smAccLab">支払い元（どこから払った？）</label><button type="button" class="newpill" data-new-for="smAcc">＋新規</button></div>
     <div class="smrow"><select id="smAcc"></select><button type="button" class="btn small outline" data-find-for="smAcc" aria-label="口座を探す">🔍</button></div>
     <label class="opt hidden" id="smBonusBox" style="margin-top:10px;"><input type="checkbox" class="chk" id="smBonus">賞与（ボーナス）</label>
     <div class="note" id="smNote" style="line-height:1.6;"></div>
@@ -1367,7 +1373,7 @@ document.getElementById('sheet').addEventListener('click', async e => {
         if (!confirm('この科目を削除しますか？')) return;
         await rpc('deleteAccount', [t.dataset.id]);
       } else {
-        await rpc('saveAccount', [{ 勘定科目ID: t.dataset.id || '', 勘定科目名: document.getElementById('afName').value.trim(),
+        var saved = await rpc('saveAccount', [{ 勘定科目ID: t.dataset.id || '', 勘定科目名: document.getElementById('afName').value.trim(),
           分類: document.getElementById('afCls').value, 種別: document.getElementById('afType').value, 事業区分: document.getElementById('afSeg').value,
           初期残高: document.getElementById('afInit').value === '' ? 0 : Number(document.getElementById('afInit').value),
           家計反映対象: document.getElementById('afHH').checked, 投資フラグ: document.getElementById('afInv').checked,
@@ -1378,6 +1384,7 @@ document.getElementById('sheet').addEventListener('click', async e => {
       }
       accountsCache = null; LS.masters = null;
       closeSheet();
+      if (NEWACC && t.id === 'afSave' && saved && saved.勘定科目ID) { const tg = NEWACC; NEWACC = null; await useNewAccount(tg.sel, saved.勘定科目ID); }
       if (!document.getElementById('view-accounts').classList.contains('hidden')) loadAccounts();
       if (!document.getElementById('view-assets').classList.contains('hidden')) openAssets();
       if (!document.getElementById('view-lists').classList.contains('hidden')) refreshLists(true);
@@ -1414,8 +1421,11 @@ function grpOpts(cls, sel){
   const list = cls === '負債' ? LIAB_GROUPS : ASSET_GROUPS;
   return list.map(g => `<option value="${esc(g)}"${g === sel ? ' selected' : ''}>${esc(g)}</option>`).join('');
 }
-function openAccountForm(a, preset){
+let NEWACC = null;      // 入力画面などから開いたとき：保存したらこの選択欄で新しい科目を選ぶ
+function openAccountForm(a, preset, target){
+  NEWACC = !a && target ? { sel: target } : null;
   openAccountForm0(a, preset); accFormCheck();
+  if (NEWACC) { const n = document.getElementById('afName'); if (n) setTimeout(() => { n.focus(); n.select(); }, 50); }
 }
 function openAccountForm0(a, preset){
   const pre = preset || {}, plPre = pre.分類 === '収益' || pre.分類 === '費用';
@@ -3700,6 +3710,50 @@ document.getElementById('inSuggest').addEventListener('click', e => {
 document.getElementById('inLines').addEventListener('change', e => { if (e.isTrusted && e.target.matches('.ln-account,.ln-side')) { LINES_TOUCHED = true; document.getElementById('inSuggest').classList.add('hidden'); } });
 function resetSuggest(){ LINES_TOUCHED = false; SUGG.undo = null; SUGG.appliedKey = ''; SUGG.list = null; SUGG.loading = null; document.getElementById('inSuggest').classList.add('hidden'); }
 
+// ---- その場で科目・口座を作る（v1.25） ----
+/** どこから開いたかで、分類などの初期値を決める（フォームで変えられる） */
+function newAccPreset(sel, name){
+  const p = { 勘定科目名: String(name || '').trim() };
+  const money = { 分類: '資産', グループ: '銀行', 家計反映対象: false }, exp = { 分類: '費用', グループ: '', 家計反映対象: true }, inc = { 分類: '収益', グループ: '', 家計反映対象: true };
+  let base = exp;
+  if (sel.id === 'smCat') base = SM.kind === '収入' ? inc : SM.kind === '振替' ? money : exp;
+  else if (sel.id === 'smAcc' || sel.id === 'slBank') base = money;
+  else if (sel.id === 'slAcc') base = inc;
+  else if (sel.classList.contains('ln-account')) {
+    const row = sel.closest('.line'), side = row.querySelector('.ln-side').value;
+    base = side === '借方' ? exp : money;
+    if (row.querySelector('.ln-segment').value === '副業') p.事業区分 = '副業';
+  }
+  return Object.assign({}, base, p);
+}
+function openNewAccount(sel, name){
+  ensureAccounts().then(() => openAccountForm(null, newAccPreset(sel, name), sel));
+}
+/** 保存した科目を、入力画面の選択肢に入れて選ぶ */
+async function useNewAccount(sel, id){
+  const accs = await ensureAccounts();
+  const a = accs.find(x => x.勘定科目ID === id); if (!a || !sel || !sel.isConnected) return;
+  const inInput = !!sel.closest('#view-input');
+  if (inInput) {
+    // こだわり入力の明細の選択肢（全科目）を作り直す。選んでいたものはそのまま
+    document.querySelectorAll('#inLines .ln-account').forEach(s => { const v = s.value; s.innerHTML = accs.map(x => `<option value="${esc(x.勘定科目ID)}">${esc(accLabel(x, accs))}</option>`).join(''); s.value = v; });
+    if (typeof smOptions === 'function' && SM.on) smOptions(true);
+  }
+  if (!sel.querySelector('option[value="' + CSS.escape(id) + '"]')) {
+    if (sel.id === 'smCat' || sel.id === 'smAcc') { toast('「' + a.勘定科目名 + '」を作りました（' + a.分類 + 'なので、いまの「' + SM.kind + '」の欄では選べません）'); return; }
+    sel.insertAdjacentHTML('beforeend', `<option value="${esc(id)}">${esc(accLabel(a, accs))}</option>`);
+  }
+  sel.value = id;
+  sel.dispatchEvent(new Event('input', { bubbles: true }));
+  sel.dispatchEvent(new Event('change', { bubbles: true }));
+  if (sel.closest('#inLines')) { LINES_TOUCHED = true; document.getElementById('inSuggest').classList.add('hidden'); }
+  toast('「' + a.勘定科目名 + '」を作って選びました');
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-new-for]'); if (!b) return;
+  const sel = document.getElementById(b.dataset.newFor); if (sel) openNewAccount(sel, '');
+});
+
 // ---- 科目を探す（v1.24）：スペースで区切ると、全部を含むものだけ ----
 function accHay(a){ return nameKey([a.勘定科目名, a.分類, a.グループ, segLabel(a.事業区分), a.種別, a.税区分].join(' ')).toLowerCase(); }
 function matchWords(hay, q){ const ws = String(q || '').split(/[\s　]+/).map(w => nameKey(w).toLowerCase()).filter(Boolean); return ws.every(w => hay.indexOf(w) >= 0); }
@@ -3713,9 +3767,15 @@ function openPicker(selectEl, filter){
 function renderPicker(q){
   const ids = Array.from(PICK.sel.options).map(o => o.value);
   const list = (accountsCache || []).filter(a => ids.indexOf(a.勘定科目ID) >= 0 && PICK.filter(a) && matchWords(accHay(a), q));
-  document.getElementById('pkList').innerHTML = list.map(a => `<button type="button" class="pk-item" data-pick="${esc(a.勘定科目ID)}"><span>${esc(accLabel(a))}<div class="meta">${esc(a.分類)}${a.グループ ? '・' + esc(a.グループ) : ''}${a.分類 === '費用' || a.分類 === '収益' ? '・' + esc(segLabel(a.事業区分)) + (a.種別 ? '・' + esc(a.種別) : '') : ''}</div></span>${a.勘定科目ID === PICK.sel.value ? '<span class="pill">選択中</span>' : ''}</button>`).join('') || '<div class="sub">見つかりません</div>';
+  const qt = String(q || '').trim();
+  const exact = qt && (accountsCache || []).some(a => nameKey(a.勘定科目名) === nameKey(qt));
+  document.getElementById('pkList').innerHTML = list.map(a => `<button type="button" class="pk-item" data-pick="${esc(a.勘定科目ID)}"><span>${esc(accLabel(a))}<div class="meta">${esc(a.分類)}${a.グループ ? '・' + esc(a.グループ) : ''}${a.分類 === '費用' || a.分類 === '収益' ? '・' + esc(segLabel(a.事業区分)) + (a.種別 ? '・' + esc(a.種別) : '') : ''}</div></span>${a.勘定科目ID === PICK.sel.value ? '<span class="pill">選択中</span>' : ''}</button>`).join('') +
+    (!list.length ? '<div class="sub">見つかりません</div>' : '') +
+    (qt && !exact ? `<button type="button" class="pk-new" data-pk-new="${esc(qt)}">＋「${esc(qt)}」を新しく作る</button>` : !qt ? '<button type="button" class="pk-new" data-pk-new="">＋ 新しい科目・口座を作る</button>' : '');
 }
 document.getElementById('shBody').addEventListener('click', e => {
+  const nb = e.target.closest('[data-pk-new]');
+  if (nb && PICK) { const sel = PICK.sel; PICK = null; openNewAccount(sel, nb.dataset.pkNew); return; }
   const b = e.target.closest('[data-pick]'); if (!b || !PICK) return;
   PICK.sel.value = b.dataset.pick;
   PICK.sel.dispatchEvent(new Event('input', { bubbles: true }));
