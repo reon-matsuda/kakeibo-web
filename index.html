@@ -20,6 +20,32 @@
   .card{background:var(--card);border-radius:12px;padding:16px;margin:0 16px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
   label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px;}
   /* v1.25：入力画面でその場で科目・口座を作る */
+  /* v1.26：固定費 */
+  .fx-hero{margin-top:10px;padding:14px;border-radius:12px;background:linear-gradient(135deg,#eef4ff,#f6f9ff);border:1px solid #d6e2fb;}
+  .fx-hero .k{font-size:12px;color:var(--sub);font-weight:700;}
+  .fx-hero .v{font-size:34px;font-weight:800;letter-spacing:.5px;margin-top:2px;}
+  .fx-hero .sub{margin-top:2px;}
+  .fx-bar{height:8px;border-radius:99px;background:#e3e9f3;margin-top:8px;overflow:hidden;}
+  .fx-bar>div{height:100%;background:var(--accent);border-radius:99px;width:0;transition:width .3s;}
+  .fx-grp{display:flex;justify-content:space-between;font-size:12px;font-weight:700;color:var(--sub);margin:14px 0 4px;padding-bottom:3px;border-bottom:1px solid var(--line);}
+  .fx-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:6px;cursor:pointer;color:inherit;font:inherit;}
+  .fx-row:hover{background:#f8fafd;}
+  .fx-row .nm{flex:1;min-width:0;}
+  .fx-row .nm b{display:block;font-size:14px;}
+  .fx-row .nm .sub{font-size:11px;line-height:1.5;}
+  .fx-row .am{text-align:right;white-space:nowrap;font-weight:800;}
+  .fx-row .am .sub{font-weight:400;font-size:11px;}
+  .fx-row.off{opacity:.55;}
+  .fx-tag{display:inline-block;font-size:10px;font-weight:700;border-radius:4px;padding:1px 5px;margin-left:4px;background:#eef1f4;color:var(--sub);vertical-align:1px;}
+  .fx-tag.warn{background:#fff1e0;color:#c26100;}
+  .fx-tag.ok{background:#e7f6ec;color:#1e7a3c;}
+  .fixbox{margin-top:12px;padding:10px 12px;border:1px solid #d6e2fb;background:#f6f9ff;border-radius:10px;}
+  .fixbox .labrow{margin-top:0;}
+  .plan-note{margin-top:6px;padding:8px 10px;border-radius:8px;background:#fff8e1;border:1px solid #ffe082;font-size:12px;line-height:1.7;}
+  .bi-sec{font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 2px;}
+  .bi-row{display:flex;justify-content:space-between;gap:8px;font-size:13px;padding:5px 0;border-bottom:1px dashed var(--line);}
+  .bi-row .sub{font-size:11px;}
+  .bi-row b{white-space:nowrap;}
   /* v1.25：よくある質問 */
   .faq{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fff;}
   .faq>summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:14px;list-style:none;display:flex;gap:8px;}
@@ -573,6 +599,8 @@
       <button class="stat" data-detail="fixed"><div class="k">毎月固定費（予定）</div><div class="v" id="fixed">－</div></button>
       <button class="stat" data-detail="fixedDiff"><div class="k">固定費 実績−予定（来月に精算）</div><div class="v" id="fixedDiff">－</div></button>
       <button class="stat" data-detail="fixedCarry"><div class="k">先月の固定費の差（今月に精算）</div><div class="v" id="fixedCarry">－</div></button>
+      <button class="stat hidden" data-detail="accrue"><div class="k">積立（毎月以外の固定費・支払予定）</div><div class="v" id="accrue">－</div></button>
+      <button class="stat hidden" data-detail="taxRes"><div class="k">税金の積立（今月）</div><div class="v" id="taxResV">－</div></button>
     </div>
     <div class="sec" style="margin-top:14px;">投資</div>
     <div class="grid2">
@@ -583,6 +611,7 @@
     <div class="note">数字をタップすると、計算の式・元になった伝票・月ごとの推移が見られます。</div>
   </div>
   <div class="card">
+    <div id="budgetItems"></div>
     <div id="breakdown"></div>
     <div id="annualBox"></div>
     <div id="historyBox"></div>
@@ -644,6 +673,46 @@
   <div class="row" style="justify-content:space-between;"><strong>よくある質問</strong><button class="btn small outline" id="faqBack">← 戻る</button></div>
   <input type="search" id="faqQ" placeholder="ことばで探す（例：家計に数える、副業、天引き）" autocomplete="off" style="margin-top:10px;">
   <div id="faqList" style="margin-top:8px;"></div>
+</div>
+<!-- 固定費（v1.26） -->
+<div id="view-fixed" class="hidden">
+  <div class="card">
+    <div class="row" style="justify-content:space-between;"><strong>固定費</strong><button class="btn small" id="fxNew">＋ 固定費を登録</button></div>
+    <div class="fx-hero">
+      <div class="k">月あたりの固定費</div><div class="v" id="fxMonth">－</div>
+      <div class="sub" id="fxPct"></div>
+      <div class="fx-bar"><div id="fxBar"></div></div>
+    </div>
+    <div class="row" style="justify-content:space-between;align-items:center;margin-top:10px;"><div class="seg" id="fxSeg"><button type="button" data-u="m" class="on">月で見る</button><button type="button" data-u="y">年で見る</button></div><button class="btn small outline" id="fxReload">更新</button></div>
+    <div id="fxList" style="margin-top:6px;"><div class="sub">読み込み中…</div></div>
+    <div id="fxErr" class="err"></div>
+    <div class="note">毎月の固定費は、その月の自由費から予定額を先に引き、払ったら実際の額に置き換えます。毎月以外（年払い・隔月など）は、支払日までの月数で割って積み立て（投資予定額で預かる）、支払日に積立から払います。どちらも予定より少なければ自由費が増え、多ければ減ります。</div>
+  </div>
+  <div class="card hidden" id="fxSugCard">
+    <div class="sec">履歴から見つけた固定費の候補</div>
+    <div class="sub">同じ内容の支払いを、決まった間隔でしています。固定費にすると、支払日の前から予算に入れておけます。</div>
+    <div id="fxSug" style="margin-top:6px;"></div>
+  </div>
+  <div class="card hidden" id="fxPlanCard">
+    <div class="sec">支払予定（先の日付で入れた支払い）</div>
+    <div id="fxPlan"></div>
+  </div>
+  <div class="card">
+    <div class="sec">税金の積立</div>
+    <div id="fxTax"><div class="sub">読み込み中…</div></div>
+  </div>
+  <div class="card">
+    <div class="sec">ローン</div>
+    <div id="loanList"></div>
+    <details style="margin-top:8px;"><summary>＋ ローンを追加</summary>
+      <div class="row" style="margin-top:8px;"><input id="lnName" placeholder="名称" style="flex:2;"><input id="lnAmt" type="number" placeholder="借入額" style="flex:2;"></div>
+      <div class="row" style="margin-top:6px;"><input id="lnMonth" type="month" style="flex:2;"><input id="lnN" type="number" placeholder="回数" style="flex:1;"><input id="lnRate" type="number" step="0.1" placeholder="年利%" style="flex:1;"></div>
+      <label>初回返済月（空なら借入月から返済）</label><input id="lnFirst" type="month">
+      <button class="btn small outline" id="lnAdd" style="margin-top:8px;">＋ 追加（均等割りで返済表を作成）</button>
+    </details>
+    <div id="lnErr" class="err"></div>
+    <div class="note">返済は初回返済月（既定は借入月）から、投資予定額から取り崩します。返済額は登録後に1回ごとに変更できます。購入そのものは「種別：ローン」で入力すると変動費に混ざりません。</div>
+  </div>
 </div>
 <div id="view-wish" class="hidden">
   <div class="card">
@@ -722,6 +791,7 @@
   </div>
   <label>日付</label>
   <input type="date" id="inDate">
+  <div id="inPlanNote" class="plan-note hidden"></div>
   <label id="inMemoLab">摘要</label>
   <input type="text" id="inMemo" placeholder="例：スーパーで食材">
   <div id="inSuggest" class="hidden" aria-live="polite"></div>
@@ -733,6 +803,21 @@
     <div class="smrow"><select id="smAcc"></select><button type="button" class="btn small outline" data-find-for="smAcc" aria-label="口座を探す">🔍</button></div>
     <label class="opt hidden" id="smBonusBox" style="margin-top:10px;"><input type="checkbox" class="chk" id="smBonus">賞与（ボーナス）</label>
     <div class="note" id="smNote" style="line-height:1.6;"></div>
+  </div>
+  <div id="inFixBox" class="fixbox hidden">
+    <div class="labrow"><label for="inFix">固定費の支払い？（家賃・サブスク・保険など）</label></div>
+    <select id="inFix"><option value="">ちがう（ふつうの支出）</option></select>
+    <div id="inFixNew" class="hidden">
+      <label>固定費の名前</label><input id="inFixName" placeholder="例：家賃、Netflix、自動車保険">
+      <div class="row" style="gap:8px;"><div style="flex:1;"><label>周期</label><select id="inFixCyc"><option value="1">毎月</option><option value="2">隔月</option><option value="3">3か月ごと</option><option value="6">半年ごと</option><option value="12">毎年</option><option value="x">その他（○か月ごと）</option></select></div>
+        <div style="flex:1;" id="inFixCycXBox" class="hidden"><label>何か月ごと</label><input type="number" id="inFixCycX" min="1" max="60" value="4"></div></div>
+      <label class="opt" style="margin-top:8px;"><input type="checkbox" class="chk" id="inFixAuto" checked>次回から、支払日に伝票を自動で作る（予定額・同じ支払い元で）</label>
+    </div>
+    <div id="inFixNextBox" class="hidden">
+      <label>次回の支払日（周期から自動。変えられます）</label><input type="date" id="inFixNext">
+      <label class="opt hidden" id="inFixUpdBox" style="margin-top:6px;"><input type="checkbox" class="chk" id="inFixUpd">予定額を今回の額にする</label>
+    </div>
+    <div class="note" id="inFixNote" style="line-height:1.6;"></div>
   </div>
   <button class="btn outline small" id="inSalStart" style="margin-top:10px;">給与明細から入力（額面・天引きから伝票を作る）</button>
   <div id="inBizAsk" class="line hidden" style="background:#fff8e1;border-color:#ffe082;font-size:13px;line-height:1.7;">業務委託などの<b>報酬（事業・雑所得）</b>です。報酬から<b>所得税（10.21%）や振込手数料</b>が引かれて振り込まれていませんか？
@@ -847,9 +932,10 @@
 </div>
 
 <div id="view-settings" class="card hidden">
+  <button class="btn outline" id="openWarikan" style="width:100%;margin-bottom:12px;">👥 割り勘</button>
   <strong>一覧を見る</strong>
   <div class="row" style="flex-wrap:wrap;gap:6px;margin-top:8px;">
-    <button class="btn small outline" data-open-list="accounts">勘定科目</button><button class="btn small outline" data-open-list="annual">年払い固定費</button>
+    <button class="btn small outline" data-open-list="accounts">勘定科目</button><button class="btn small outline" data-open-list="annual">固定費</button>
     <button class="btn small outline" data-open-list="loans">ローン</button><button class="btn small outline" data-open-list="people">人・割り勘メンバー</button>
   </div>
   <button class="btn outline" id="openWish" style="margin-top:12px;width:100%;">ほしいものリスト</button>
@@ -887,25 +973,8 @@
   <button class="btn small" id="stSaveBtn" style="margin-top:10px;">保存</button>
   <div id="stMsg" class="ok"></div>
 
-  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;">
-  <strong>年払い固定費</strong>
-  <div id="annList"></div>
-  <div class="row" style="margin-top:8px;"><input id="anName" placeholder="名称" style="flex:2;"><input id="anAmt" type="number" placeholder="1回の支払額" style="flex:2;"></div>
-  <div class="row"><div style="flex:1;"><label>初回支払月</label><input id="anFirst" type="month"></div>
-  <div style="flex:1;"><label>積立開始月（空なら今月）</label><input id="anStart" type="month"></div></div>
-  <label>支払いの勘定科目（支払いを見分けるのに使います）</label><select id="anAcc"></select>
-  <button class="btn small outline" id="anAdd" style="margin-top:8px;">＋ 追加</button>
-  <div class="note">先に積み立て、あとで払います。初回が数か月先なら、その月数で割って積み立てます（2回目以降は12か月）。積立開始月と初回支払月が同じ月だと、初回は自由費から払います。支払月に払わなかった場合は、翌月に積立分を自由費へ戻します。</div>
-
-  <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;">
-  <strong>ローン</strong>
-  <div id="loanList"></div>
-  <div class="row" style="margin-top:8px;"><input id="lnName" placeholder="名称" style="flex:2;"><input id="lnAmt" type="number" placeholder="借入額" style="flex:2;"></div>
-  <div class="row" style="margin-top:6px;"><input id="lnMonth" type="month" style="flex:2;"><input id="lnN" type="number" placeholder="回数" style="flex:1;"><input id="lnRate" type="number" step="0.1" placeholder="年利%" style="flex:1;"></div>
-  <label>初回返済月（空なら借入月から返済）</label><input id="lnFirst" type="month">
-  <button class="btn small outline" id="lnAdd" style="margin-top:8px;">＋ 追加（均等割りで返済表を作成）</button>
   <div id="stErr" class="err"></div>
-  <div class="note">返済は初回返済月（既定は借入月）から、投資予定額から取り崩します。返済額は登録後に1回ごとに変更できます。購入そのものは「種別：ローン」で入力すると変動費に混ざりません。</div>
+  <div class="note">年払い固定費・毎月の固定費・ローンは、下の「固定費」タブに移りました。</div>
 
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;">
   <strong>割り勘を家計に反映する設定</strong>
@@ -942,10 +1011,10 @@
 
 <!-- 一覧（v1.7） -->
 <div id="view-lists" class="card hidden">
-  <strong>入出金・一覧</strong>
+  <div class="row" style="justify-content:space-between;flex-wrap:wrap;gap:6px;"><strong>入出金・一覧</strong><span class="row" style="gap:6px;"><button type="button" class="btn small outline" data-fix-input="1">＋ 固定費（月）</button><button type="button" class="btn small outline" data-fix-input="12">＋ 固定費（年）</button></span></div>
   <div id="lsSeg">
     <button data-ls="entries" class="on">入出金</button><button data-ls="accounts">勘定科目</button>
-    <button data-ls="annual">年払い固定費</button><button data-ls="loans">ローン</button><button data-ls="people">人・割り勘メンバー</button>
+    <button data-ls="annual">固定費</button><button data-ls="loans">ローン</button><button data-ls="people">人・割り勘メンバー</button>
   </div>
   <div id="lsMobile"></div>
   <div id="lsMonth"></div>
@@ -1002,7 +1071,7 @@
   <button data-tab="summary" class="active"><svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>ホーム</button>
   <button data-tab="lists"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>入出金</button>
   <button data-tab="accounts"><svg viewBox="0 0 24 24"><path d="M3 10l9-6 9 6M5 10v8m4-8v8m6-8v8m4-8v8M3 20h18"/></svg>口座</button>
-  <button data-tab="warikan"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2 20c0-3 3-5 6-5s6 2 6 5M12 20c0-3 2-5 5-5s5 2 5 5"/></svg>割り勘</button>
+  <button data-tab="fixed"><svg viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4m6-4v4M8 14h3m-3 3h6"/></svg>固定費</button>
   <button data-tab="settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></svg>メニュー</button>
 </nav>
 
@@ -1048,7 +1117,7 @@ async function rpc(method, args){
 
 // ---- キーゲート ----
 let ME = { mode: 'owner' };
-const NEED_SERVER_BUILD = 25;   // この画面が必要とするサーバーの版（Code.gs の SERVER_BUILD）
+const NEED_SERVER_BUILD = 26;   // この画面が必要とするサーバーの版（Code.gs の SERVER_BUILD）
 async function showApp(){
   const gateErr = document.getElementById('gateErr');
   try {
@@ -1067,8 +1136,8 @@ async function showApp(){
     bar.id = 'oldServer';
     bar.className = 'card';
     bar.style.cssText = 'background:#fff4e5;border:1px solid #f0b46a;margin-top:0;';
-    bar.innerHTML = '<b>⚠️ サーバーが古い版のままです</b><div class="sub" style="margin-top:4px;line-height:1.7;">画面は v1.25 ですが、Apps Script は ' + (ME.build ? 'v1.' + ME.build : 'v1.15 以前') +
-      ' です。このままだと伝票の編集・削除などが動きません。Apps Script に最新の Code.gs を貼って保存し、「デプロイ」→「デプロイを管理」→ 鉛筆（編集）→ バージョン「新しいバージョン」→「デプロイ」をしてください。</div>';
+    bar.innerHTML = '<b>⚠️ サーバーが古い版のままです</b><div class="sub" style="margin-top:4px;line-height:1.7;">画面は v1.26 ですが、Apps Script は ' + (ME.build ? 'v1.' + ME.build : 'v1.15 以前') +
+      ' です。このままだと固定費タブ・支払予定・税金の積立などが動きません。Apps Script に最新の Code.gs を貼って保存し、「デプロイ」→「デプロイを管理」→ 鉛筆（編集）→ バージョン「新しいバージョン」→「デプロイ」をしてください。</div>';
     document.getElementById('app').prepend(bar);
   }
   document.getElementById('app').classList.remove('hidden');
@@ -1094,7 +1163,7 @@ document.getElementById('gateGo').onclick = () => {
 if (getKey()) { showApp(); }
 
 // ---- 画面の切り替え（v1.8） ----
-const VIEWS = ['summary', 'input', 'lists', 'accounts', 'warikan', 'settings', 'tax', 'nws', 'wish', 'pie', 'assets', 'faq'];
+const VIEWS = ['summary', 'input', 'lists', 'accounts', 'warikan', 'settings', 'tax', 'nws', 'wish', 'pie', 'assets', 'faq', 'fixed'];
 let INPUT_FROM = 'summary';
 function showView(v, opt){
   if (v === 'input') { const cur = VIEWS.find(t => !document.getElementById('view-' + t).classList.contains('hidden')); if (cur && cur !== 'input') INPUT_FROM = cur; }
@@ -1115,6 +1184,7 @@ function showView(v, opt){
   if (v === 'pie') openPie();
   if (v === 'assets') openAssets();
   if (v === 'faq') openFaq(opt && opt.open);
+  if (v === 'fixed') loadFixed();
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-tab]');
@@ -1129,6 +1199,7 @@ document.getElementById('fab').onclick = () => {
 document.getElementById('openTax').onclick = () => showView('tax');
 document.getElementById('openWish').onclick = () => showView('wish');
 document.getElementById('openFaq').onclick = () => showView('faq');
+document.getElementById('openWarikan').onclick = () => showView('warikan');
 document.getElementById('view-settings').addEventListener('click', e => {
   const b = e.target.closest('[data-open-list]'); if (b) showView('lists', { kind: b.dataset.openList });
 });
@@ -1164,7 +1235,7 @@ async function loadSummary(){
     document.getElementById('perDay').classList.toggle('minus', Number(x.freeLeftPerDay) < 0);
     set('freeLeft', yen(x.freeLeftMonth));
     set('remainDays', x.remainingDays + '日');
-    set('baseLabel', x.baseSource && x.baseSource.indexOf('先月') === 0 ? '先月の総収入（今月の予算）' : '開始前月の収入（今月の予算）');
+    set('baseLabel', x.baseSource && x.baseSource.indexOf('先月') === 0 ? (x.taxRes ? '予算の元（先月の手取り）' : '先月の総収入（今月の予算）') : '開始前月の収入（今月の予算）');
     set('income', yen(x.baseIncome));
     set('monthIncome', yen(x.monthlyIncome));
     set('saving', yen(x.savingTotal));
@@ -1177,12 +1248,22 @@ async function loadSummary(){
     document.getElementById('sumAlerts').innerHTML = (x.alerts || []).map(a =>
       '<div class="line" style="background:#fff8e1;border-color:#ffe082;margin-top:10px;font-size:13px;">⚠️ ' + esc(a.text) + '</div>').join('');
     renderBudget(x); renderNwsHome(x); loadWishHome(); loadPieHome(x.yyyymm).then(loadHomeAssets);
-    document.getElementById('breakdown').innerHTML = breakdownHtml(x);
+    // （v1.26）固定費リスト・支払予定・税金の積立
+    const v26 = x.fixedRows !== undefined, list = v26 && x.fixedMode === 'list';
+    document.querySelector('[data-detail="fixed"] .k').textContent = list ? '毎月の固定費（今月）' : '毎月固定費（予定）';
+    if (list) set('fixed', yen(x.fxMonthly + (x.legacyFixed || 0)));
+    document.querySelector('[data-detail="fixedDiff"]').classList.toggle('hidden', list);
+    document.querySelector('[data-detail="fixedCarry"]').classList.toggle('hidden', list);
+    document.querySelector('[data-detail="accrue"]').classList.toggle('hidden', !v26);
+    document.querySelector('[data-detail="taxRes"]').classList.toggle('hidden', !v26);
+    if (v26) { set('accrue', yen(x.fxAccrual + x.plAccrual)); set('taxResV', yen((x.taxRes || {}).total || 0)); }
+    document.getElementById('budgetItems').innerHTML = v26 ? budgetItemsHtml(x) : '';
+    document.getElementById('breakdown').innerHTML = v26 ? breakdownHtml2(x) : breakdownHtml(x);
     if ((x.preStartLoans || []).length) document.getElementById('breakdown').insertAdjacentHTML('beforeend',
       '<div class="note" style="margin-top:10px;">集計開始月（' + esc(x.startYm) + '）より前に借りたローンの返済は、毎月の固定費と同じく自由費から引いています：' +
       x.preStartLoans.map(L => esc(L.名称) + '（' + esc(L.借入月) + '借入・今月の返済 ' + yen(L.今月の返済) + '・残り ' + yen(L.残り返済額) + '）').join('、') +
       '。実際の返済は「借方 借入金（負債）／貸方 銀行」で入力し、費用の科目は使わないでください（自由費から二重に引かれます）。</div>');
-    document.getElementById('annualBox').innerHTML = (x.annualItems || []).length ? '<div class="sub" style="margin-top:12px;">年払い固定費の積立</div>' +
+    document.getElementById('annualBox').innerHTML = x.fixedRows !== undefined ? '' : (x.annualItems || []).length ? '<div class="sub" style="margin-top:12px;">年払い固定費の積立</div>' +
       x.annualItems.map(i => '<div class="line"><div class="row" style="justify-content:space-between;"><b>' + esc(i.名称) + '</b><span>' + yen(i.積立残高) + ' ／ ' + yen(i.年額) + '</span></div>' +
         '<div class="sub">次回 ' + i.次回支払月 + '　' + (i.初回は自由費から ? '初回は自由費から払います' : '毎月 ' + yen(i.毎月の積立) + ' 積立') + '</div></div>').join('') : '';
     document.getElementById('historyBox').innerHTML = historyHtml(x);
@@ -1214,7 +1295,8 @@ const DETAIL = {
     f: x => `自由費・今月分 <b>${yen(x.freeBase)}</b> ＋ 前月からの繰越 <b>${yen(x.carryFree)}</b> − 今月の変動費 <b>${yen(x.variable)}</b> ＝ <b>${yen(x.freeLeftMonth)}</b>`,
     w: '自由費・今月分の内訳は、ホーム下の「自由費の内訳」で1行ずつ見られます。月末の残りは来月に繰り越します。' },
   baseIncome: { t: '今月の予算の元（先月の総収入）', v: x => x.baseIncome, h: 'baseIncome', hl: '予算の元', cat: 'income', ym: x => x.baseSource.indexOf('先月') === 0 ? x.baseYm : '',
-    f: x => `${esc(x.baseSource)}：給与 ＋ 副業 ＋ その他の収入` + (x.baseDeduct || x.unwithheldTax ? ` <b>${yen(x.baseIncomeGross)}</b>` : '') + (x.baseDeduct ? ` − 給与からの天引き <b>${yen(x.baseDeduct)}</b>` : '') + (x.unwithheldTax ? ` − 源泉徴収なし給与の税金（見込み） <b>${yen(x.unwithheldTax)}</b>` : '') + ` ＝ <b>${yen(x.baseIncome)}</b>（賞与は除く）`,
+    f: x => x.taxRes ? `${esc(x.baseSource)}：給与 ＋ 副業 ＋ その他の収入 <b>${yen(x.baseIncomeGross)}</b>` + (x.baseDeduct ? ` − 給与からの天引き <b>${yen(x.baseDeduct)}</b>` : '') + (x.taxRes.total ? ` − 税金の積立 <b>${yen(x.taxRes.total)}</b>` : '') + ` ＝ <b>${yen(x.baseIncome)}</b>（賞与は除く）`
+      : `${esc(x.baseSource)}：給与 ＋ 副業 ＋ その他の収入` + (x.baseDeduct || x.unwithheldTax ? ` <b>${yen(x.baseIncomeGross)}</b>` : '') + (x.baseDeduct ? ` − 給与からの天引き <b>${yen(x.baseDeduct)}</b>` : '') + (x.unwithheldTax ? ` − 源泉徴収なし給与の税金（見込み） <b>${yen(x.unwithheldTax)}</b>` : '') + ` ＝ <b>${yen(x.baseIncome)}</b>（賞与は除く）`,
     w: '今月の予算は、先月に実際に入った収入から組みます。まだ入っていない今月の給料をあてにしないためです。給与の天引きは引いて、手取りで数えます。前の月に収入の伝票が無いときだけ「設定」の「開始前月の収入」を使います。' },
   monthIncome: { t: '今月の収入（来月の予算）', v: x => x.monthlyIncome, h: 'income', hl: '収入', cat: 'income', ym: x => x.yyyymm,
     f: x => `給与 <b>${yen(x.salaryIncome)}</b> ＋ 副業 <b>${yen(x.sideIncome)}</b> ＋ その他 <b>${yen(x.otherIncome)}</b> ＝ <b>${yen(x.monthlyIncome)}</b>`,
@@ -1222,8 +1304,8 @@ const DETAIL = {
   saving: { t: '貯蓄額（賞与込）', v: x => x.savingTotal, h: 'saving', hl: '貯蓄（給与分）', cat: 'bonus', ym: x => x.yyyymm,
     f: x => `予算の元 <b>${yen(x.baseIncome)}</b> × 貯蓄率 ＝ <b>${yen(x.savingFromSalary)}</b>　＋ 今月の賞与（天引き後） <b>${yen(x.bonusTotal)}</b> ＝ <b>${yen(x.savingTotal)}</b>`,
     w: '貯蓄額のうち投資率の分（' + '投資予定額の「基本」' + '）を投資に回す予定にします。賞与は入った月に全額を貯蓄に入れます。' },
-  fixed: { t: '毎月固定費（予定）', v: x => x.fixedMonthlyPlan, h: 'fixedPlan', hl: '固定費の予定', cat: 'fixedMonthly', ym: x => (x.history || []).length > 1 ? x.baseYm : x.yyyymm,
-    f: x => `先月の毎月固定費の実績 ＝ <b>${yen(x.fixedMonthlyPlan)}</b>` + (x.preLoanRepay ? `　＋ 開始前のローンの返済 <b>${yen(x.preLoanRepay)}</b>（これも自由費から引きます）` : ''),
+  fixed: { t: '毎月固定費（予定）', v: x => x.fixedMonthlyPlan, h: 'fixedPlan', hl: '固定費の予定', cat: 'fixedMonthly', ym: x => x.fixedMode === 'list' ? x.yyyymm : (x.history || []).length > 1 ? x.baseYm : x.yyyymm,
+    f: x => x.fixedMode === 'list' ? `固定費リストの毎月の固定費 <b>${yen(x.fxMonthly)}</b>（払ったものは実際の額、まだのものは予定額）＋ リストにない毎月固定費 <b>${yen(x.legacyFixed)}</b> ＝ <b>${yen(x.fxMonthly + x.legacyFixed)}</b>` : `先月の毎月固定費の実績 ＝ <b>${yen(x.fixedMonthlyPlan)}</b>` + (x.preLoanRepay ? `　＋ 開始前のローンの返済 <b>${yen(x.preLoanRepay)}</b>（これも自由費から引きます）` : ''),
     w: '家賃などは月末に引き落とされることが多く、月の途中ではまだ現れません。そこで先月の実績を今月の予定として先に引いておきます（集計開始月は今月の実績）。' },
   fixedDiff: { t: '固定費 実績−予定（来月に精算）', v: x => x.fixedDiff, h: 'fixedDiff', hl: '実績−予定', cat: 'fixedMonthly', ym: x => x.yyyymm,
     f: x => `今月の実績 <b>${yen(x.fixedMonthlyActual)}</b> − 予定 <b>${yen(x.fixedMonthlyPlan)}</b> ＝ <b>${signYen(x.fixedDiff)}</b>`,
@@ -1231,8 +1313,14 @@ const DETAIL = {
   fixedCarry: { t: '先月の固定費の差（今月に精算）', v: x => x.fixedCarryDiff, h: 'fixedCarryDiff', hl: '精算した差', cat: 'fixedMonthly', ym: x => x.baseYm,
     f: x => `先月の（実績 − 予定）＝ <b>${signYen(x.fixedCarryDiff)}</b> → 今月の自由費から <b>${x.fixedCarryDiff >= 0 ? '引く' : '足す'}</b>`,
     w: '先月、固定費が予定より多かった（＋）なら今月の自由費が減り、少なかった（−）なら増えます。' },
+  accrue: { t: '積立（毎月以外の固定費・支払予定）', v: x => x.fxAccrual + x.plAccrual, h: 'annualAccrual', hl: '積立',
+    f: x => `毎月以外の固定費の積立 <b>${yen(x.fxAccrual)}</b> ＋ 支払予定の積立 <b>${yen(x.plAccrual)}</b> ＝ <b>${yen(x.fxAccrual + x.plAccrual)}</b>`,
+    w: '支払日までの月数で割って、自由費から引き、投資予定額で預かります。支払日に積立から払うので、払う月に自由費が大きく減りません。1件ずつの内訳はホーム下の「今月の予算から引いているもの」にあります。' },
+  taxRes: { t: '税金の積立（今月）', v: x => (x.taxRes || {}).total || 0, h: 'taxReserve', hl: '税金の積立',
+    f: x => { const t = x.taxRes || {}; return `副業の報酬の税金 <b>${yen(t.biz)}</b> ＋ 本業の住民税（翌年払い） <b>${yen(t.resident)}</b> ＋ 源泉徴収なし給与の税金 <b>${yen(t.unwithheld)}</b> ＝ <b>${yen(t.total)}</b>（積立の残高 ${yen(t.pool)}）`; },
+    w: 'あとで払うと分かっている税金を、収入が入った翌月に予算の元から外して、投資予定額で預かります。住民税や確定申告の所得税を払ったら、この積立から出します。設定は「固定費」タブの「税金の積立」で変えられます。' },
   invest: { t: '投資予定額（今月）', v: x => x.investFinal, h: 'investFinal', hl: '投資予定額',
-    f: x => `基本 <b>${yen(x.investPlannedBase)}</b> ＋ 年払い積立 <b>${yen(x.annualAccrual)}</b> ＋ ローン借入 <b>${yen(x.loanBorrow)}</b> − 年払いの支払い <b>${yen(x.annualPay)}</b> − 積立の解放 <b>${yen(x.annualRelease)}</b> − ローン返済 <b>${yen(x.loanRepay)}</b> ＝ <b>${yen(x.investFinal)}</b>`,
+    f: x => x.fixedRows !== undefined ? investFormula2(x) : `基本 <b>${yen(x.investPlannedBase)}</b> ＋ 年払い積立 <b>${yen(x.annualAccrual)}</b> ＋ ローン借入 <b>${yen(x.loanBorrow)}</b> − 年払いの支払い <b>${yen(x.annualPay)}</b> − 積立の解放 <b>${yen(x.annualRelease)}</b> − ローン返済 <b>${yen(x.loanRepay)}</b> ＝ <b>${yen(x.investFinal)}</b>`,
     w: '1行ずつの理由は、ホーム下の「投資予定額の内訳」で各行をタップすると読めます。' },
   investActual: { t: '実際の投資額', v: x => x.investActual, h: 'investActual', hl: '実際の投資', cat: 'invested', ym: x => x.yyyymm,
     f: x => `投資フラグの付いた科目への借方の合計 ＝ <b>${yen(x.investActual)}</b>`, w: 'NISAなど、投資フラグの付いた科目に入れた額です。' },
@@ -1487,6 +1575,88 @@ function openAccountForm0(a, preset){
     ${a ? '<div class="note">伝票で使った科目は、残高や履歴が合わなくなるので削除できません。名前や設定の変更はいつでもできます。</div>' : ''}`);
 }
 
+// ---- 今月の予算から引いているもの（v1.26）：固定費・積立・支払予定・税金を1件ずつ ----
+function budgetItemsHtml(x){
+  const R = (name, sub, amt) => `<div class="bi-row"><span>${esc(name)}${sub ? `<div class="sub">${sub}</div>` : ''}</span><b style="text-align:right;">${amt}</b></div>`;
+  const mon = (x.fixedRows || []).filter(r => r.kind === 'monthly' && (r.effect || r.paid || r.excess));
+  const acc = (x.fixedRows || []).filter(r => r.kind === 'accrue' && (r.accrual || r.covered || r.excess || r.release));
+  const pl = x.plannedRows || [], t = x.taxRes || {};
+  let h = '';
+  if (mon.length || x.legacyFixed) {
+    h += `<div class="bi-sec">毎月の固定費（自由費から） 計 ${yen(x.fxMonthly + (x.legacyFixed || 0))}</div>` + mon.map(r => R(r.名称,
+      r.excess && !r.plan ? '固定費に登録する前の支払い' : r.paid ? `支払済（予定 ${yen(r.plan)}${r.plan && r.paid !== r.plan ? '・予定との差 ' + signYen(r.plan - r.paid) + ' を自由費で精算' : ''}）` : `まだ払っていないので予定額で引いています（支払日 ${esc(r.nextDue)}）${r.overdue ? '<br>⚠ 支払日を過ぎています' : ''}`,
+      yen(r.effect || r.excess))).join('');
+    if (x.legacyFixed) h += R('固定費リストにない毎月固定費', '種別「毎月固定費」の伝票。「固定費」タブで登録すると、払う前から予定額で引けます', yen(x.legacyFixed));
+  }
+  if (acc.length) h += '<div class="bi-sec">毎月以外の固定費（支払日まで積み立て）</div>' + acc.map(r => { const p = [];
+      if (r.accrual) p.push('積立 ' + yen(r.accrual)); if (r.covered) p.push('積立から払った ' + yen(r.covered)); if (r.excess) p.push('自由費から ' + yen(r.excess)); if (r.release) p.push('自由費へ戻した ' + yen(r.release));
+      return R(r.名称, `${cycLabel(r.周期)} ${yen(r.予定額)}／次回 ${esc(r.nextDue || '－')}／積立の残高 ${yen(r.pool)}`, p.join('<br>')); }).join('');
+  if (pl.length) h += '<div class="bi-sec">支払予定（支払日まで積み立て）</div>' + pl.map(p => R(p.memo || '（摘要なし）', `${esc(p.date)} に ${yen(p.amount)}／積立の残高 ${yen(p.pool)}`, p.accrual ? '積立 ' + yen(p.accrual) : '積立から払った ' + yen(p.covered))).join('');
+  if (t.total || t.pool || t.covDeduct || t.covDirect) {
+    h += '<div class="bi-sec">税金の積立（予算の元から外して預かる）</div>';
+    if (t.biz) h += R('副業の報酬の税金', `先月の報酬 ${yen(t.bizSales)} × ${pctTxt(t.rates.biz)} − 源泉徴収 ${yen(t.bizWH)}`, yen(t.biz));
+    if (t.resident) h += R('本業の給与の住民税（翌年払い）', `先月の給与 ${yen(t.mainSalary)} × ${pctTxt(t.rates.resMain)}`, yen(t.resident));
+    if (t.unwithheld) h += R('源泉徴収なし給与の税金', '', yen(t.unwithheld));
+    if (t.covDeduct) h += R('住民税の天引き（積立から出した分）', '予算の元から引かずに、積立から出しました', yen(t.covDeduct));
+    if (t.covDirect) h += R('払った住民税・所得税（積立から出した分）', '自由費からは引いていません', yen(t.covDirect));
+    h += R('税金の積立の残高（月末）', '', yen(t.pool));
+  }
+  if (x.loanRepay || x.preLoanRepay || x.loanBorrow) {
+    h += '<div class="bi-sec">ローン</div>';
+    if (x.loanBorrow) h += R('ローン借入（自由費から一括で払った扱い）', '', yen(x.loanBorrow));
+    if (x.loanRepay) h += R('ローン返済（投資予定額から）', '', yen(x.loanRepay));
+    if (x.preLoanRepay) h += R('集計開始前のローン返済（自由費から）', '', yen(x.preLoanRepay));
+  }
+  if (!h) h = '<div class="sub" style="margin-top:6px;">「固定費」タブで固定費を登録すると、ここに1件ずつ出ます。先の日付で入れた支払い（支払予定）や、税金の積立もここに出ます。</div>';
+  return `<details class="bdbox" open><summary>今月の予算から引いているもの（1件ずつ）</summary>${h}</details>`;
+}
+function investFormula2(x){
+  const t = x.taxRes || {};
+  return `基本 <b>${yen(x.investPlannedBase)}</b> ＋ 固定費の積立 <b>${yen(x.fxAccrual)}</b> ＋ 支払予定の積立 <b>${yen(x.plAccrual)}</b> ＋ 税金の積立 <b>${yen(t.total || 0)}</b> ＋ ローン借入 <b>${yen(x.loanBorrow)}</b>` +
+    ` − 積立から払った固定費 <b>${yen(x.fxCovered)}</b> − 自由費へ戻した積立 <b>${yen(x.fxRelease)}</b> − 積立から払った支払予定 <b>${yen(x.plCovered)}</b> − 積立から払った税金 <b>${yen((t.covDeduct || 0) + (t.covDirect || 0))}</b> − ローン返済 <b>${yen(x.loanRepay)}</b> ＝ <b>${yen(x.investFinal)}</b>`;
+}
+function breakdownHtml2(x){
+  const t = x.taxRes || {}, covTax = (t.covDeduct || 0) + (t.covDirect || 0);
+  const calcInvest = x.investPlannedBase + x.fxAccrual - x.fxCovered - x.fxRelease + x.plAccrual - x.plCovered + (t.total || 0) - covTax + x.loanBorrow - x.loanRepay;
+  const calcFree = x.baseIncome - x.savingFromSalary - x.fxMonthly - (x.legacyFixed || 0) - (x.preLoanRepay || 0) - x.fxAccrual - x.fxExcess + x.fxRelease - x.plAccrual - x.loanBorrow - x.annualFreeCharge;
+  const inv =
+    bdRow('', '基本（貯蓄額 × 投資率）', x.investPlannedBase, `予算の元（${esc(x.baseSource)}）${yen(x.baseIncome)} × 貯蓄率 ＝ 貯蓄額 ${yen(x.savingFromSalary)}。このうち投資率の分を投資に回す予定にします。`) +
+    bdRow('＋', '固定費の積立（毎月以外）', x.fxAccrual, '年払い・隔月などの固定費を、次の支払日までの月数で割って自由費から取り分け、ここで預かります。') +
+    bdRow('＋', '支払予定の積立', x.plAccrual, '先の日付で入れた支払い（支払予定）を、支払月の前月まで分けて自由費から取り分け、ここで預かります。') +
+    bdRow('＋', '税金の積立', t.total || 0, '副業の報酬の税金（源泉徴収との差）・本業の住民税（翌年払い）など、あとで払う税金を予算の元から外して、ここで預かります。') +
+    bdRow('＋', 'ローン借入', x.loanBorrow, 'ローンで買った月は、一括で払ったとみなして自由費から引き、同じ額をここに預けます。') +
+    bdRow('−', '積立から払った固定費', x.fxCovered, '支払日に、預かっていた積立から払った分です。') +
+    bdRow('−', '自由費へ戻した積立', x.fxRelease, '実際の支払いが積立より少なかった余りや、支払月を過ぎても払わなかった分を自由費へ戻した分です。') +
+    bdRow('−', '積立から払った支払予定', x.plCovered, '支払予定の日が来て、積立から払った分です。') +
+    bdRow('−', '積立から払った税金', covTax, '住民税の天引きや、自分で払った住民税・所得税を、税金の積立から出した分です。') +
+    bdRow('−', 'ローン返済', x.loanRepay, '返済表のその月の金額を、借入のときに預けた分から取り崩します。') +
+    bdRow('＝', '投資予定額（今月）', x.investFinal, '上の行を足し引きした額です。' + (calcInvest === x.investFinal ? '' : `（画面の計算 ${yen(calcInvest)} とずれています。更新してください）`), true) +
+    bdRow('＋', '前月からの繰越', x.carryInvest, '先月までに投資しきれずに残った予定額です。') +
+    bdRow('−', '実際の投資額', x.investActual, '今月、投資フラグの付いた科目（NISAなど）に入れた額です。') +
+    bdRow('＝', '残投資予定額（月末）', x.investEnd, 'まだ投資していない予定額です。プラスなら投資できる余地、マイナスなら予定より多く投資しています。', true);
+  const free =
+    bdRow('', '先月の総収入（額面）', x.baseIncomeGross, `${esc(x.baseSource)}の合計です。賞与は全額貯蓄に回すので含めません。`) +
+    (x.baseDeduct ? bdRow('−', '給与からの天引き', x.baseDeduct, '給与明細の形で入れた天引き（所得税・社会保険料など）です。住民税の天引きは、税金の積立があればそこから出すので、ここには入りません。') : '') +
+    (t.total ? bdRow('−', '税金の積立', t.total, 'あとで払う税金です。予算の元から外して、投資予定額で預かります。') : '') +
+    bdRow('＝', '予算の元（手取り）', x.baseIncome, '今月使ってよいお金の元です。', true) +
+    bdRow('−', '貯蓄額（給与分）', x.savingFromSalary, '予算の元 × 貯蓄率。先に取り分けて、使えないお金にします。') +
+    bdRow('−', '毎月の固定費', x.fxMonthly + (x.legacyFixed || 0), '固定費リストの毎月の固定費（払ったものは実際の額、まだのものは予定額）と、リストにない毎月固定費の伝票です。') +
+    (x.preLoanRepay ? bdRow('−', '開始前のローンの返済', x.preLoanRepay, '集計開始月より前に借りたローンの今月の返済です。') : '') +
+    bdRow('−', '固定費の積立（毎月以外）', x.fxAccrual, '投資予定額の財布へ預ける分です。') +
+    bdRow('−', '積立で足りなかった固定費', x.fxExcess, '支払いが積立より多かった分や、登録する前の支払いは、自由費から出します。') +
+    bdRow('＋', '自由費へ戻した積立', x.fxRelease, '支払いが積立より少なかった余りや、払わなかった分を戻しました。') +
+    bdRow('−', '支払予定の積立', x.plAccrual, '先の日付の支払いに向けて、投資予定額の財布へ預ける分です。') +
+    bdRow('−', 'ローン借入', x.loanBorrow, '一括で払ったとみなして引く分です。') +
+    bdRow('−', 'リストにない年払い', x.annualFreeCharge, '固定費リストに無い年払い固定費の支払いは、自由費から払ったことにします。') +
+    bdRow('＝', '自由費（今月分）', x.freeBase, '今月の収入から使ってよい額です。' + (calcFree === x.freeBase ? '' : `（画面の計算 ${yen(calcFree)} とずれています。更新してください）`), true) +
+    bdRow('＋', '前月からの繰越', x.carryFree, '先月までの残り（マイナスなら使いすぎの分）を引き継ぎます。') +
+    bdRow('−', '今月の変動費', x.variable, '食費など、今月実際に使った額です（今月中の支払予定も含みます。積立から払った支払予定・税金は除きます）。') +
+    bdRow('＝', '自由費残高（繰越込）', x.freeLeftMonth, '今月末までに使える残りです。「1日あたり使える額」は、繰越を除いた今月分だけで計算しています。', true);
+  return `<details class="bdbox"><summary>投資予定額の内訳（各行をタップで説明）</summary>${inv}</details>` +
+    `<details class="bdbox"><summary>自由費の内訳（各行をタップで説明）</summary>${free}</details>` +
+    (x.bonusTotal ? `<div class="sub" style="margin-top:6px;">賞与 ${yen(x.bonusTotal)} は全額貯蓄に入れています（投資予定額・自由費には入りません）。</div>` : '');
+}
+
 // ---- 内訳（v1.7）：各行をタップすると、なぜその計算になるかの説明が開く ----
 function bdRow(sign, label, val, why, strong){
   return `<details class="bd${strong ? ' bd-total' : ''}"><summary><span><i>${sign}</i>${label}</span><b>${yen(val)}</b></summary><div class="why">${why}</div></details>`;
@@ -1578,7 +1748,7 @@ function mobRows(list){
   list.forEach(i => { const e = LM.items[i], d = String(e.date).slice(0, 10), v = entView(e), [ic, col] = mobIcon(e);
     if (d !== cur) { cur = d; html += `<div class="md">${d.slice(0, 4)}年${Number(d.slice(5, 7))}月${Number(d.slice(8))}日（${lsDow(d)}）</div>`; }
     const amt = v.kind === '振替' ? '¥' + (-Math.abs(v.amount)).toLocaleString() : (v.amount < 0 ? '¥' + v.amount.toLocaleString() : '¥' + v.amount.toLocaleString());
-    html += `<button type="button" class="mr${v.off ? ' off' : ''}" data-mi="${i}"><span class="ci" style="background:${col}">${ic}</span><span class="mm">${v.kind === '振替' ? '(振替)' : ''}${esc(e.memo || '（内容なし）')}<small>${esc((v.cats.map(a => a.勘定科目名).join('・') || '振替') + ' ・ ' + v.money.join('・'))}</small></span><span class="ma ${v.kind === '収入' ? 'plus' : ''}">${amt}</span></button>`; });
+    html += `<button type="button" class="mr${v.off ? ' off' : ''}" data-mi="${i}"><span class="ci" style="background:${col}">${ic}</span><span class="mm">${e.planned ? '<span class="fx-tag warn">予定</span>' : ''}${e.fixedId ? '<span class="fx-tag">固定費</span>' : ''}${v.kind === '振替' ? '(振替)' : ''}${esc(e.memo || '（内容なし）')}<small>${esc((v.cats.map(a => a.勘定科目名).join('・') || '振替') + ' ・ ' + v.money.join('・'))}</small></span><span class="ma ${v.kind === '収入' ? 'plus' : ''}">${amt}</span></button>`; });
   return html;
 }
 async function mobLoad(more){
@@ -1699,7 +1869,7 @@ function renderListsBody(){
     cnt.textContent = LS.total + '件' + (LS.total > LS.items.length ? '（新しい順に ' + LS.items.length + '件を表示）' : '');
     more.classList.toggle('hidden', LS.total <= LS.items.length);
     body.innerHTML = LS.items.map((e, i) => `<div class="line ent-row" data-ent="${i}" role="button" tabindex="0" style="cursor:pointer;">
-      <div class="row" style="justify-content:space-between;"><span><b>${esc(e.date)}</b>${e.type ? ' <span class="pill">' + esc(e.type) + '</span>' : ''}${e.warikan ? ' <span class="pill">割り勘</span>' : ''}${e.archived ? ' <span class="pill done">アーカイブ</span>' : ''}</span><b>${yen(e.total)} <span class="sub">›</span></b></div>
+      <div class="row" style="justify-content:space-between;"><span><b>${esc(e.date)}</b>${e.type ? ' <span class="pill">' + esc(e.type) + '</span>' : ''}${e.warikan ? ' <span class="pill">割り勘</span>' : ''}${e.archived ? ' <span class="pill done">アーカイブ</span>' : ''}${e.planned ? ' <span class="fx-tag warn">支払予定</span>' : ''}${e.fixedId ? ' <span class="fx-tag">固定費</span>' : ''}</span><b>${yen(e.total)} <span class="sub">›</span></b></div>
       <div style="margin-top:2px;">${esc(e.memo || '（摘要なし）')}</div>
       <div class="sub">${e.lines.map(l => `${l.side === '借方' ? '借' : '貸'} ${esc(l.account)} ${yen(l.amount)}${l.segment && l.segment !== '家計' ? '（' + esc(l.segment) + '）' : ''}${l.bonus ? '［賞与］' : ''}`).join('　／　')}</div>
     </div>`).join('') || '<div class="sub" style="margin-top:8px;">該当する伝票はありません</div>';
@@ -1711,6 +1881,10 @@ function renderListsBody(){
     rows = M.accounts.filter(a => qHit(terms, [a.勘定科目名, a.分類, a.種別, a.事業区分, a.投資フラグ === true || String(a.投資フラグ).toUpperCase() === 'TRUE' ? '投資' : ''])).map(a => `<div class="line" data-macc="${esc(a.勘定科目ID)}" style="cursor:pointer;">
       <div class="row" style="justify-content:space-between;"><b>${esc(a.勘定科目名)}</b><span>${a.分類 ? '<span class="pill">' + esc(a.分類) + '</span>' : ''} ${a.種別 ? '<span class="pill">' + esc(a.種別) + '</span>' : ''}</span></div>
       <div class="sub">${a.グループ ? esc(a.グループ) + '／' : ''}事業区分 ${esc(a.事業区分 || '－')}／初期残高 ${yen(a.初期残高)}${a.分類 === '収益' || a.分類 === '費用' ? '／家計反映 ' + yesNo(a.家計反映対象) : ''}${a.分類 === '資産' ? '／投資 ' + yesNo(a.投資フラグ) : ''}</div></div>`);
+  } else if (LS.kind === 'annual' && M.fixed) {
+    rows = M.fixed.filter(f => qHit(terms, [f.名称, f.勘定科目名, f.支払元名, cycLabel(f.周期), f.予定額, f.状態])).map(f => `<div class="line">
+      <div class="row" style="justify-content:space-between;"><b>${esc(f.名称)}${f.状態 === '停止' ? ' <span class="fx-tag">停止中</span>' : ''}</b><b>${yen(f.予定額)}</b></div>
+      <div class="sub">${cycLabel(f.周期)}／基準の支払日 ${esc(f.基準日)}／科目 ${esc(f.勘定科目名 || '－')}／支払元 ${esc(f.支払元名 || '－')}</div></div>`);
   } else if (LS.kind === 'annual') {
     rows = M.annual.filter(a => qHit(terms, [a.名称, a.勘定科目名, a.初回支払月, a.積立開始月, a.支払月 + '月', a.年額])).map(a => `<div class="line">
       <div class="row" style="justify-content:space-between;"><b>${esc(a.名称)}</b><b>${yen(a.年額)}</b></div>
@@ -1729,8 +1903,8 @@ function renderListsBody(){
       .map(p => `<div class="line"><div class="row" style="justify-content:space-between;"><b>${esc(p.name)}</b>${p.inList ? '<span class="pill">人のリスト</span>' : ''}</div>
         <div class="sub">${p.projects.length ? '割り勘：' + p.projects.map(x => esc(x.name) + (x.status === '精算済み' ? '（精算済み）' : '')).join('、') : '割り勘のプロジェクトには未参加'}</div></div>`);
   }
-  const all = { accounts: M.accounts, annual: M.annual, loans: M.loans }[LS.kind];
-  cnt.textContent = rows.length + '件' + (all && terms.length ? '（全' + all.length + '件中）' : '') + (LS.kind === 'accounts' ? '　※タップで編集・「口座」タブで追加' : '　※追加・変更は「メニュー」で行います');
+  const all = { accounts: M.accounts, annual: M.fixed || M.annual, loans: M.loans }[LS.kind];
+  cnt.textContent = rows.length + '件' + (all && terms.length ? '（全' + all.length + '件中）' : '') + (LS.kind === 'accounts' ? '　※タップで編集・「口座」タブで追加' : LS.kind === 'annual' || LS.kind === 'loans' ? '　※追加・変更は「固定費」タブで行います' : '　※追加・変更は「メニュー」で行います');
   body.innerHTML = rows.join('') || '<div class="sub" style="margin-top:8px;">該当するものはありません</div>';
 }
 document.getElementById('lsSeg').addEventListener('click', e => {
@@ -1912,7 +2086,7 @@ function renderEntriesMF(){
     ${idx.map(i => { const e = LS.items[i], v = views[i], d = String(e.date).slice(0, 10);
       const amt = v.kind === '振替' ? `${yen(v.amount).replace('円', '')}<div class="sub" style="font-weight:400;">（振替）</div>` : `<span class="${v.amount < 0 ? 'minus' : 'plus'}">${v.amount > 0 ? '+' : ''}${v.amount.toLocaleString()}</span>`;
       const cat = v.simple ? `<select class="ecat" data-ecat="${i}" aria-label="項目">${catOpts(v.cats[0])}</select>` : v.cats.length ? esc(v.cats.map(a => a.勘定科目名).join('・')) : '<span class="sub">振替</span>';
-      const tags = (v.off ? ' <span class="pill done">計算対象外</span>' : '') + (e.warikan ? ' <span class="pill">割り勘</span>' : '') + (e.archived ? ' <span class="pill done">アーカイブ</span>' : '') + (v.kind === '収入' && v.exp > 0 ? ' <span class="pill">天引き ' + yen(v.exp) + '</span>' : '');
+      const tags = (e.planned ? ' <span class="fx-tag warn">支払予定</span>' : '') + (e.fixedId ? ' <span class="fx-tag">固定費</span>' : '') + (v.off ? ' <span class="pill done">計算対象外</span>' : '') + (e.warikan ? ' <span class="pill">割り勘</span>' : '') + (e.archived ? ' <span class="pill done">アーカイブ</span>' : '') + (v.kind === '収入' && v.exp > 0 ? ' <span class="pill">天引き ' + yen(v.exp) + '</span>' : '');
       return `<tr class="ent-row${v.kind === '振替' ? ' tr' : ''}${v.off ? ' off' : ''}" data-ent="${i}" tabindex="0">
         <td class="dt">${month ? '' : esc(d.slice(0, 4)) + '/'}${esc(d.slice(5).replace('-', '/'))}<span class="sub">(${lsDow(d)})</span></td>
         <td>${esc(e.memo || '（内容なし）')}${tags}<div class="m-sub">${esc(v.cats.map(a => a.勘定科目名).join('・') || '振替')} ・ ${esc(v.money.join('・'))}</div></td>
@@ -3769,6 +3943,28 @@ const FAQ = [
       <p><b>給与のとき</b>：本業と同じ「給与収入」を選ぶと本業と一緒に集計されます。分けて見たいなら、口座タブの「科目を追加」で<b>給与（〇〇）</b>を作ります（分類：収益、税区分：給与（源泉徴収あり）、種別：副業収入）。</p>
       <p><b>報酬のとき</b>：「収入」タブで、項目の「＋新規」から<b>〇〇報酬</b>を作ります（分類：収益、税区分：事業・雑所得、種別：副業収入、事業区分：事業用）。黄色い欄の「引かれている → 報酬の明細で入れる」から、報酬の額と所得税を入れます。</p>
       <p>どちらの科目も「家計に数える」は✓のままにします。</p>` },
+  { id: 'fixed', cat: '固定費・支払予定・税金', q: '固定費は予算にどう入る？ 予定額と実際の額が違ったら？', k: '固定費 毎月 年払い 隔月 積立 予定額 差額 自由費 自動計上 クレカ',
+    a: `<ul><li><b>毎月の固定費</b>：その月の自由費から<b>予定額を先に引きます</b>。払ったら（その固定費につないだ伝票が入ったら）実際の額に置き換えます。</li>
+      <li><b>毎月以外（隔月・年払いなど）</b>：次の支払日までの月数で割って<b>毎月積み立て</b>ます（自由費から引いて、投資予定額で預かる）。支払日に<b>積立から払う</b>ので、払う月に自由費が大きく減りません。</li></ul>
+      <p>実際の額が予定より<b>少なければ自由費が増え</b>、<b>多ければ減ります</b>（差はその支払いの月に精算）。支払月の翌月になっても払っていなければ、積み立てた分を自由費へ戻します。</p>
+      <h4>入れ方</h4>
+      <ul><li>入出金で支払いを入れるとき「<b>固定費の支払い？</b>」からどの固定費かを選びます。リストに無ければ「＋ 新しい固定費として登録」でその場で登録できます（周期を選ぶと次回の支払日が自動で入り、変えることもできます）。</li>
+      <li>「入出金」タブの「＋ 固定費（月）」「＋ 固定費（年）」からも入れられます。</li>
+      <li>「<b>支払日に伝票を自動で作る</b>」をオンにすると、支払日に予定額・支払元（クレカなど）で伝票を自動で作ります。クレカの利用額にも入るので、引き落とし額が正確になります。額が違ったら、その伝票を開いて直してください。</li>
+      <li>「固定費」タブには、履歴から見つけた「決まった間隔で同じものを買っている」支払いが候補として出ます。</li></ul>` },
+  { id: 'planned', cat: '固定費・支払予定・税金', q: '先の支払い（支払予定）を入れておくには？', k: '支払予定 先の日付 未来 予定 積立 1日あたり',
+    a: `<p>入出金でふつうに入力し、日付を<b>今日より後</b>にすると「支払予定」として登録します。</p>
+      <ul><li>今月中の日付：今月の自由費・1日あたり使える額から、すぐに引きます。</li>
+      <li>来月以降の日付：今月から支払月の前月まで、月数で割って<b>毎月積み立て</b>ます（投資予定額で預かり、支払日に積立から払う）。</li>
+      <li>支払日が来ると、ふつうの伝票として数えます。<b>口座の残高には、その日が来てから入ります</b>。</li></ul>
+      <p>入出金の一覧では「支払予定」の印が付きます。額や日付が変わったら、伝票を開いて直せば計算も直ります。</p>` },
+  { id: 'taxres', cat: '固定費・支払予定・税金', q: '税金の積立って何？（副業の報酬・住民税）', k: '税金 積立 住民税 翌年 報酬 確定申告 源泉徴収 手取り',
+    a: `<p>あとで払うと分かっている税金を、収入が入った翌月に<b>予算の元（手取り）から外して</b>、投資予定額で預かる仕組みです。</p>
+      <ul><li><b>副業の報酬（事業・雑所得）</b>：報酬 ×（所得税＋住民税の見込みの率）から、源泉徴収で引かれた分を差し引いた残り。</li>
+      <li><b>本業の給与の住民税</b>：住民税は翌年に払うので、給与（額面）× 住民税の見込みの率を積み立てます。</li>
+      <li>源泉徴収なしの給与の税金も、同じように積み立てます。</li></ul>
+      <p>住民税（給与天引きも）や確定申告の所得税を払ったら、<b>この積立から出す</b>ので自由費は減りません。のちに住民税が給与天引きに変わっても、積立から出すので二重には引きません。率は「税金の見込み」の計算から出しています。オン・オフは「固定費」タブの「税金の積立」で切り替えられます。</p>
+      <div class="warn">住民税・確定申告の税金は、固定費に登録しないでください（積立と二重になります）。先の日付で入れれば、支払予定として積立から払います。</div>` },
   { id: 'excl', cat: '入力のしかた', q: '「家計に数える」と伝票の「計算対象外」はどう違う？', k: '計算対象外 オフ 残高調整 家計に数える 違い',
     a: `<ul><li><b>家計に数える</b>：<b>科目</b>ごとの設定。その科目のお金を<b>予算（自由費）の計算にだけ</b>入れるかどうか。税金・グラフには数えます。</li>
       <li><b>計算対象外</b>：<b>伝票1件</b>ごとの設定。その伝票を<b>予算・収支・税金のすべて</b>から外します。口座の残高には反映されます。</li></ul>
@@ -4068,6 +4264,7 @@ function checkBalance(){
   renderFlow();
   const salOk = checkSalaryAndNws(el);
   document.getElementById('inSubmit').disabled = !(debit===credit && debit>0 && typeOk && salOk);
+  try { fixShowBox(); } catch(e) {}
 }
 document.getElementById('inSubmit').onclick = async () => {
   if (SUBMITTING) return;                               // 送信中の2回目は無視（二度押し・連打対策）
@@ -4079,10 +4276,12 @@ document.getElementById('inSubmit').onclick = async () => {
       typeOverride: typeToSend(), lines: readLines().filter(l => l.amount > 0),
       nwsOverride: document.getElementById('inNwsBox').classList.contains('hidden') ? '' : document.getElementById('inNws').value };
     if (!document.getElementById('inType').value) throw new Error('種別を選んでください');
+    Object.assign(body, fixPayload());                  // （v1.26）どの固定費の支払いか
     if (srvExcl()) body.exclude = !document.getElementById('inCalc').checked;                       // サーバー build 25〜：正式な欄に入れる
     else if (!document.getElementById('inCalc').checked) Object.assign(body, await exclApply(body));   // 古いサーバー：費用・収益の科目を残高調整に付け替える
     if (EDIT) {                                         // 履歴から開いた伝票を直す
       await rpc('updateEntry', [EDIT.id, body]);
+      if (body.fixed !== undefined) FIXL = null;
       endEdit(); loadSummary();
       LS.flash = '伝票を直しました';
       showView('lists', { kind: 'entries' });
@@ -4091,6 +4290,7 @@ document.getElementById('inSubmit').onclick = async () => {
     body.clientId = draftId(body);                          // 入力中の1件に1つの番号。通信のやり直しでも同じ番号なので二重にならない
     if (ALLOW_SAME) body.allowSame = true;
     const result = await rpc('saveEntry', [body]);
+    if (body.fixed) FIXL = null;                        // 固定費の一覧（次回支払日など）を読み直す
     if (result.similar) {                               // さっき同じ内容を登録済み（別の番号で2回送った）
       errEl.innerHTML = 'さっき同じ内容（日付・摘要・明細）の伝票を登録しています。二重登録を防ぐため、今回は登録しませんでした。<br>本当にもう1件ある場合だけ：<button type="button" class="btn small outline" id="inSame" style="margin-top:4px;">もう1件登録する</button>';
       return;
@@ -4101,7 +4301,8 @@ document.getElementById('inSubmit').onclick = async () => {
     document.getElementById('inCalc').checked = true;
     document.getElementById('inMemo').value = '';
     document.getElementById('inLines').innerHTML = '';
-    TYPE_MANUAL = false; salReset(); resetSuggest();
+    TYPE_MANUAL = false; salReset(); resetSuggest(); fixReset();
+    document.getElementById('inDate').value = localToday();
     await addLine(); await addLine(); smNew();
     okEl.textContent = '';
     showView(INPUT_FROM && INPUT_FROM !== 'input' ? INPUT_FROM : 'summary');     // （v1.24）登録したら、入力を始める前の画面へ戻る
@@ -4129,7 +4330,7 @@ function endEdit(){
   document.getElementById('inCalc').checked = true;
   document.getElementById('inDate').value = localToday();
   document.getElementById('inLines').innerHTML = '';
-  salReset(); SM.choice = 'simple';
+  salReset(); SM.choice = 'simple'; fixReset();
 }
 async function startEdit(e){
   EDIT = { id: e.id, entry: e };
@@ -4162,6 +4363,8 @@ async function fillEdit(){
   salReset(); clearDraft(); resetSuggest(); LINES_TOUCHED = true;
   parseMemo(e.memo || '');            // salReset で消えた相手・目的を、摘要から入れ直す
   document.getElementById('inNws').value = e.nws || '';
+  fixReset(); await loadFixList();
+  if (e.fixedId) { fixOptions(); document.getElementById('inFix').value = e.fixedId; FIX_NEXT_TOUCHED = true; }   // つないである固定費を選んだ状態で開く（変えなければそのまま）
   checkBalance();
   if (hasWithheldSalary()) { const sp = salFromLines(); if (sp.it !== undefined) await salOn(sp); }
   else if (hasBizIncome()) { const sp = salFromLines(); if (sp.it !== undefined || sp.ot !== undefined) await salOn(sp, 'biz'); else { document.getElementById('inBizNone').checked = true; checkBalance(); } }   // 所得税の行がある給与の伝票は、給与明細の形で開く
@@ -4177,6 +4380,7 @@ async function prepareInput(){
   });
   if (!document.querySelectorAll('#inLines .line').length) { await addLine(); await addLine(); smNew(); }
   else smOptions(true);
+  loadFixList().then(() => { checkBalance(); applyFixPreset(); });
   if (WISH_PREFILL) {                      // ほしいものリストの「買った」から来たとき
     document.getElementById('inMemo').value = WISH_PREFILL.memo;
     document.querySelectorAll('#inLines .ln-amount').forEach((el, i) => { if (i < 2) el.value = WISH_PREFILL.amount; });
@@ -4370,6 +4574,250 @@ function smToSimple(){
 }
 document.getElementById('inModeBtn').onclick = () => { if (SM.on) smToDetail(); else smToSimple(); };
 document.getElementById('smNote').addEventListener('click', e => { if (e.target.closest('[data-sm-detail]')) smToDetail(); });
+
+
+// ---- 固定費（v1.26）：固定費リスト・支払予定・税金の積立 ----
+function cycLabel(n){ n = Number(n) || 1; return n === 1 ? '毎月' : n === 2 ? '隔月' : n === 12 ? '毎年' : n === 6 ? '半年ごと' : n + 'か月ごと'; }
+function addMonthsDateJs(d, n){
+  const y = +d.slice(0, 4), m0 = +d.slice(5, 7) - 1 + n, day = +d.slice(8, 10) || 1;
+  const yy = y + Math.floor(m0 / 12), mm = ((m0 % 12) + 12) % 12, end = new Date(yy, mm + 1, 0).getDate();
+  return yy + '-' + String(mm + 1).padStart(2, '0') + '-' + String(Math.min(day, end)).padStart(2, '0');
+}
+const pctTxt = r => r === null || r === undefined ? '－' : (Math.round(r * 1000) / 10) + '%';
+let FX = null, FXU = 'm';
+async function loadFixed(){
+  const err = document.getElementById('fxErr'); err.textContent = '';
+  const loans = rpc('getLoans', []).then(ln => renderLoans(ln || { loans: [] })).catch(e => { document.getElementById('lnErr').textContent = e.message; });
+  try {
+    await ensureAccounts();
+    FX = await rpc('getFixedCosts', []);
+    renderFixed();
+  } catch(e) {
+    document.getElementById('fxList').innerHTML = '';
+    err.textContent = !(Number(ME && ME.build) >= 26) ? '固定費タブを使うには、サーバーを v1.26 に更新してください（Apps Script に新しい Code.gs を貼って保存 →「デプロイを管理」→ 鉛筆 →「新しいバージョン」→「デプロイ」）。' : e.message;
+  }
+  await loans;
+}
+function renderFixed(){
+  const d = FX; if (!d) return;
+  const y = FXU === 'y';
+  document.querySelector('#view-fixed .fx-hero .k').textContent = y ? '年あたりの固定費' : '月あたりの固定費';
+  document.getElementById('fxMonth').textContent = yen(y ? d.yearTotal : d.monthTotal);
+  document.getElementById('fxPct').innerHTML = d.pct === null ? '今月の予算の元（手取り）がまだ0円なので、割合は出せません'
+    : `今月の予算の元（${esc(d.baseYm)}の手取り ${yen(d.baseIncome)}）の <b>${pctTxt(d.pct)}</b> が固定費です` + (d.pct > 0.5 ? '（半分を超えています）' : '');
+  document.getElementById('fxBar').style.width = Math.min(100, Math.round((d.pct || 0) * 100)) + '%';
+  document.querySelectorAll('#fxSeg button').forEach(b => b.classList.toggle('on', b.dataset.u === FXU));
+  const amtOf = it => y ? it.年あたり : it.月あたり;
+  const row = it => {
+    const tags = (it.状態 === '停止' ? '<span class="fx-tag">停止中</span>' : '') + (it.自動計上 && it.状態 !== '停止' ? '<span class="fx-tag ok">自動で伝票</span>' : '') + (it.overdue ? '<span class="fx-tag warn">支払日を過ぎて未入力</span>' : '');
+    const t = it.今月 || {};
+    const now = it.周期 === 1 ? (t.paid ? `今月 支払済 ${yen(t.paid)}` : it.状態 === '停止' ? '' : `今月 予定 ${yen(it.予定額)}（まだ払っていない）`)
+      : (it.状態 === '停止' ? '' : `積立 ${yen(it.積立残高)} ／ ${yen(it.予定額)}` + (t.accrual ? `（今月 +${yen(t.accrual)}）` : ''));
+    return `<button type="button" class="fx-row${it.状態 === '停止' ? ' off' : ''}" data-fx="${esc(it.ID)}"><span class="nm"><b>${esc(it.名称)}${tags}</b>
+      <span class="sub">${cycLabel(it.周期)} ${yen(it.予定額)}・${esc(it.勘定科目名 || '科目なし')}・${esc(it.支払元名 || '支払元なし')}${it.次回支払日 ? '・次回 ' + esc(it.次回支払日) : ''}${now ? '<br>' + now : ''}</span></span>
+      <span class="am">${yen(amtOf(it))}<div class="sub">${y ? '／年' : '／月'}</div></span></button>`;
+  };
+  const act = d.items.filter(i => i.状態 !== '停止'), mon = act.filter(i => i.周期 === 1), other = act.filter(i => i.周期 > 1), off = d.items.filter(i => i.状態 === '停止');
+  const tot = l => yen(l.reduce((t, i) => t + amtOf(i), 0));
+  const grp = (label, list) => list.length ? `<div class="fx-grp"><span>${label}</span><span>${tot(list)}${y ? '／年' : '／月'}</span></div>` + list.map(row).join('') : '';
+  const loanRows = (d.loans || []).filter(L => L.今月の返済 > 0);
+  document.getElementById('fxList').innerHTML = (grp('毎月', mon) + grp('毎月以外（隔月・年払いなど。支払日まで積み立て）', other) +
+    (loanRows.length ? `<div class="fx-grp"><span>ローンの返済</span><span>${yen(loanRows.reduce((t, L) => t + L.今月の返済, 0) * (y ? 12 : 1))}${y ? '／年' : '／月'}</span></div>` +
+      loanRows.map(L => `<div class="fx-row" style="cursor:default;"><span class="nm"><b>${esc(L.名称)}</b><span class="sub">残り ${L.残り回数}回 ${yen(L.残り返済額)}（下の「ローン」で編集）</span></span><span class="am">${yen(L.今月の返済 * (y ? 12 : 1))}<div class="sub">${y ? '／年（今月×12）' : '／月'}</div></span></div>`).join('') : '') +
+    grp('停止中', off)) || '<div class="sub" style="margin-top:8px;">まだ固定費がありません。「＋ 固定費を登録」か、入出金で支払いを入れるときに「固定費の支払い？」から登録できます。</div>';
+  // 候補
+  const sg = d.suggestions || [];
+  document.getElementById('fxSugCard').classList.toggle('hidden', !sg.length);
+  document.getElementById('fxSug').innerHTML = sg.map((x, i) => `<div class="fx-row" style="cursor:default;"><span class="nm"><b>${esc(x.名称)}</b>
+      <span class="sub">${cycLabel(x.周期)}・${esc(x.勘定科目名)}・${esc(x.支払元名 || '支払元いろいろ')}／これまで${x.回数}回（最後 ${esc(x.最終日)}）${x.最小 !== x.最大 ? '／' + yen(x.最小) + '〜' + yen(x.最大) : ''}</span>
+      <span class="row" style="gap:6px;margin-top:6px;"><button type="button" class="btn small" data-fx-sug="${i}">固定費に追加</button><button type="button" class="btn small outline" data-fx-ign="${i}">ちがう（出さない）</button></span></span>
+      <span class="am">${yen(x.予定額)}<div class="sub">次回 ${esc(x.次回支払日)}</div></span></div>`).join('');
+  // 支払予定
+  const pl = d.planned || [];
+  document.getElementById('fxPlanCard').classList.toggle('hidden', !pl.length);
+  document.getElementById('fxPlan').innerHTML = pl.map(p => `<div class="bi-row"><span>${esc(p.memo || '（摘要なし）')}<div class="sub">${esc(p.date)} に払う予定／積立 ${yen(p.pool)}</div></span><b>${yen(p.amount)}<div class="sub" style="text-align:right;">${p.accrual ? '今月 +' + yen(p.accrual) : p.covered ? '積立から ' + yen(p.covered) : ''}</div></b></div>`).join('') +
+    '<div class="note">入出金で、今日より後の日付で入れた支払いです。来月以降の分は、支払月の前月まで毎月分けて予算から積み立てます。支払日が来ると、ふつうの伝票として口座の残高にも入ります。</div>';
+  // 税金の積立
+  const t = d.taxRes || {}, on = t.on || {}, r = t.rates || {};
+  document.getElementById('fxTax').innerHTML = `
+    <label class="opt"><input type="checkbox" class="chk" id="fxTaxBiz"${on.biz ? ' checked' : ''}>副業の報酬（事業・雑所得）の税金を積み立てる</label>
+    <div class="sub" style="margin-left:26px;">先月の報酬 ${yen(t.bizSales)} × ${pctTxt(r.biz)}（所得税＋住民税の見込み）− 源泉徴収 ${yen(t.bizWH)} ＝ 今月 <b>${yen(t.biz)}</b></div>
+    <label class="opt" style="margin-top:8px;"><input type="checkbox" class="chk" id="fxTaxRes"${on.resident ? ' checked' : ''}>本業の給与の住民税（翌年払い）を積み立てる</label>
+    <div class="sub" style="margin-left:26px;">先月の給与（額面・賞与を除く） ${yen(t.mainSalary)} × ${pctTxt(r.resMain)} ＝ 今月 <b>${yen(t.resident)}</b></div>
+    ${t.unwithheld ? `<div class="sub" style="margin-top:6px;">源泉徴収なしの給与の税金 ${yen(t.unwithheld)}（いつも積み立て）</div>` : ''}
+    <div class="bi-row" style="margin-top:8px;"><span>今月の積立</span><b>${yen(t.total)}</b></div>
+    ${t.covDeduct || t.covDirect ? `<div class="bi-row"><span>今月、積立から払った税金<div class="sub">住民税の天引き ${yen(t.covDeduct)}／自分で払った住民税・所得税 ${yen(t.covDirect)}</div></span><b>${yen(t.covDeduct + t.covDirect)}</b></div>` : ''}
+    <div class="bi-row"><span>税金の積立の残高（月末）</span><b>${yen(t.pool)}</b></div>
+    <div class="note">収入が入った月の翌月に、予算の元（手取り）から外して投資予定額で預かります。住民税（天引きも）や確定申告の所得税を払ったら、この積立から出すので、自由費は減りません。率は「税金の見込み」の計算から出しています。住民税・確定申告の税金は固定費に登録せず、ふつうに（先の日付なら支払予定として）入れてください。</div>`;
+}
+document.getElementById('fxSeg').addEventListener('click', e => { const b = e.target.closest('[data-u]'); if (!b) return; FXU = b.dataset.u; renderFixed(); });
+document.getElementById('fxReload').onclick = loadFixed;
+document.getElementById('fxNew').onclick = () => openFixedForm(null);
+document.getElementById('view-fixed').addEventListener('click', async e => {
+  const r = e.target.closest('[data-fx]'); if (r && FX) { openFixedForm(FX.items.find(i => i.ID === r.dataset.fx)); return; }
+  const sg = e.target.closest('[data-fx-sug]');
+  if (sg && FX) { const x = FX.suggestions[Number(sg.dataset.fxSug)]; openFixedForm(null, { 名称: x.名称, 予定額: x.予定額, 周期: x.周期, 次回支払日: x.次回支払日, 勘定科目ID: x.勘定科目ID, 支払元ID: x.支払元ID, _sugKey: x.key }); return; }
+  const ig = e.target.closest('[data-fx-ign]');
+  if (ig && FX) { const x = FX.suggestions[Number(ig.dataset.fxIgn)]; try { await rpc('ignoreFixedSuggestion', [x.key]); loadFixed(); } catch(err) { document.getElementById('fxErr').textContent = err.message; } }
+});
+document.getElementById('view-fixed').addEventListener('change', async e => {
+  if (e.target.id !== 'fxTaxBiz' && e.target.id !== 'fxTaxRes') return;
+  try {
+    await rpc('saveSettings', [{ [e.target.id === 'fxTaxBiz' ? '税金積立_報酬' : '税金積立_住民税']: e.target.checked }]);
+    loadFixed(); loadSummary();
+  } catch(err) { document.getElementById('fxErr').textContent = err.message; }
+});
+/** 固定費の登録・編集（シート） */
+function openFixedForm(it, pre){
+  ensureAccounts().then(accs => {
+    const v = it || Object.assign({ 名称: '', 予定額: '', 周期: 1, 次回支払日: localToday(), 勘定科目ID: '', 支払元ID: '', 自動計上: true, 状態: '有効' }, pre || {});
+    const exp = accs.filter(a => a.分類 === '費用'), money = accs.filter(isMoney);
+    const cyc = [1, 2, 3, 6, 12].indexOf(Number(v.周期)) >= 0 ? String(v.周期) : 'x';
+    openSheet(it ? '固定費を編集' : '固定費を登録', `
+      <label>名前</label><input id="ffName" placeholder="例：家賃、Netflix、自動車保険">
+      <div class="row" style="gap:8px;"><div style="flex:1;"><label>予定額（1回の支払額）</label><input id="ffAmt" type="number" inputmode="numeric" min="1"></div>
+        <div style="flex:1;"><label>周期</label><select id="ffCyc"><option value="1">毎月</option><option value="2">隔月</option><option value="3">3か月ごと</option><option value="6">半年ごと</option><option value="12">毎年</option><option value="x">その他（○か月ごと）</option></select></div></div>
+      <div id="ffCycXBox" class="${cyc === 'x' ? '' : 'hidden'}"><label>何か月ごと</label><input id="ffCycX" type="number" min="1" max="60"></div>
+      <label>次回の支払日</label><input id="ffNext" type="date">
+      <label>科目（何の支払い？）</label><select id="ffAcc"><option value="">（選んでください）</option>${smGroupOpts(exp)}</select>
+      <label>支払元（クレカ・口座）</label><select id="ffPay"><option value="">（決めていない）</option>${smGroupOpts(money)}</select>
+      <label class="opt" style="margin-top:10px;"><input type="checkbox" class="chk" id="ffAuto">支払日に伝票を自動で作る（予定額・この支払元で。クレカなら利用額にも入ります）</label>
+      ${it ? `<label class="opt" style="margin-top:6px;"><input type="checkbox" class="chk" id="ffStop">この固定費をやめた（停止する。${it.停止月 ? esc(it.停止月) + 'から' : '来月から'}予算に入れない）</label>` : ''}
+      <div class="row" style="margin-top:12px;"><button class="btn" id="ffSave" data-id="${esc(it ? it.ID : '')}" data-sug="${esc(v._sugKey || '')}">保存</button>${it ? `<button class="btn outline" id="ffDel" data-id="${esc(it.ID)}">削除</button>` : ''}</div>
+      <div id="ffMsg" class="err"></div>
+      <div class="note" style="line-height:1.7;">毎月の固定費は、その月の自由費から予定額を先に引きます。毎月以外は、次回の支払日まで毎月分けて積み立てます（投資予定額で預かり、支払日に積立から払う）。実際の額が予定と違えば、その差は自由費で精算します。科目や支払元が無いときは、先に入出金の入力画面の「＋新規」か、口座タブで作ってください。</div>`);
+    const g = id => document.getElementById(id);
+    g('ffName').value = v.名称 || ''; g('ffAmt').value = v.予定額 || ''; g('ffCyc').value = cyc; g('ffCycX').value = cyc === 'x' ? v.周期 : 4;
+    g('ffNext').value = v.次回支払日 || localToday(); g('ffAcc').value = v.勘定科目ID || ''; g('ffPay').value = v.支払元ID || ''; g('ffAuto').checked = v.自動計上 !== false;
+    if (g('ffStop')) g('ffStop').checked = v.状態 === '停止';
+  });
+}
+document.getElementById('sheet').addEventListener('change', e => { if (e.target.id === 'ffCyc') document.getElementById('ffCycXBox').classList.toggle('hidden', e.target.value !== 'x'); });
+document.getElementById('sheet').addEventListener('click', async e => {
+  const t = e.target; if (t.id !== 'ffSave' && t.id !== 'ffDel') return;
+  const g = id => document.getElementById(id), msg = g('ffMsg'); msg.textContent = '';
+  try {
+    if (t.id === 'ffDel') {
+      if (!confirm('この固定費を削除しますか？（これまでの支払いの伝票は残ります。やめただけなら「停止」がおすすめです）')) return;
+      await rpc('deleteFixedCost', [t.dataset.id]);
+    } else {
+      const cyc = g('ffCyc').value === 'x' ? Number(g('ffCycX').value) : Number(g('ffCyc').value);
+      await rpc('saveFixedCost', [{ ID: t.dataset.id || '', 名称: g('ffName').value, 予定額: Number(g('ffAmt').value), 周期: cyc, 次回支払日: g('ffNext').value,
+        勘定科目ID: g('ffAcc').value, 支払元ID: g('ffPay').value, 自動計上: g('ffAuto').checked, 状態: g('ffStop') && g('ffStop').checked ? '停止' : '有効' }]);
+      if (t.dataset.sug) { try { await rpc('ignoreFixedSuggestion', [t.dataset.sug]); } catch(_) {} }
+    }
+    closeSheet(); FIXL = null; toast(t.id === 'ffDel' ? '固定費を削除しました' : '固定費を保存しました');
+    if (!document.getElementById('view-fixed').classList.contains('hidden')) loadFixed();
+    loadSummary();
+  } catch(err) { msg.textContent = err.message; }
+});
+
+// ---- 入力画面：どの固定費の支払いか（v1.26） ----
+let FIXL = null, FIX_NEXT_TOUCHED = false, FIX_DIRTY = false, FIX_PRESET = 0;
+async function loadFixList(force){
+  if (!(Number(ME && ME.build) >= 26)) { FIXL = []; return FIXL; }
+  if (!FIXL || force) { try { FIXL = await rpc('getFixedList', []) || []; } catch(e) { FIXL = []; } }
+  fixOptions(); return FIXL;
+}
+function fixOptions(){
+  const sel = document.getElementById('inFix'), v = sel.value;
+  const list = (FIXL || []).filter(i => i.状態 !== '停止');
+  sel.innerHTML = '<option value="">ちがう（ふつうの支出）</option>' + list.map(i => `<option value="${esc(i.ID)}">${esc(i.名称)}（${cycLabel(i.周期)} ${yen(i.予定額)}）</option>`).join('') + '<option value="__new">＋ 新しい固定費として登録</option>';
+  if (v && sel.querySelector('option[value="' + CSS.escape(v) + '"]')) sel.value = v;
+}
+const fixItem = () => (FIXL || []).find(i => i.ID === document.getElementById('inFix').value);
+function fixCycle(){
+  const v = document.getElementById('inFix').value;
+  if (v === '__new') { const c = document.getElementById('inFixCyc').value; return c === 'x' ? Math.max(1, Math.min(60, Number(document.getElementById('inFixCycX').value) || 1)) : Number(c); }
+  const it = fixItem(); return it ? it.周期 : 1;
+}
+function fixAmount(){ const m = accById(); return readLines().filter(l => l.side === '借方' && m[l.accountId] && m[l.accountId].分類 === '費用').reduce((t, l) => t + l.amount, 0); }
+function fixRefresh(){
+  const v = document.getElementById('inFix').value, it = fixItem(), g = id => document.getElementById(id);
+  g('inFixNew').classList.toggle('hidden', v !== '__new');
+  g('inFixNextBox').classList.toggle('hidden', !v);
+  g('inFixCycXBox').classList.toggle('hidden', g('inFixCyc').value !== 'x');
+  if (v && !FIX_NEXT_TOUCHED) { const d = g('inDate').value || localToday(); g('inFixNext').value = addMonthsDateJs(d, fixCycle()); }
+  const amt = fixAmount();
+  g('inFixUpdBox').classList.toggle('hidden', !(it && amt > 0 && amt !== it.予定額));
+  g('inFixNote').innerHTML = !v ? '' : v === '__new'
+    ? `登録すると、次回から支払日の前に予算へ入れておけます（${fixCycle() === 1 ? '毎月：その月の自由費から予定額を先に引く' : '毎月以外：次回の支払日まで毎月分けて積み立てる'}）。今回の支払いは、ふつうに自由費から出ます。`
+    : `「${esc(it ? it.名称 : '')}」は${it ? cycLabel(it.周期) + ' ' + yen(it.予定額) : ''}の固定費です。` + (amt && it && amt !== it.予定額 ? `今回は予定より <b>${yen(Math.abs(amt - it.予定額))} ${amt < it.予定額 ? '少ない' : '多い'}</b>ので、その分自由費が${amt < it.予定額 ? '増え' : '減り'}ます。` : '予定どおりの額です。');
+}
+function fixShowBox(){
+  const box = document.getElementById('inFixBox');
+  const m = accById(), lines = readLines();
+  const hasExp = lines.some(l => l.side === '借方' && m[l.accountId] && m[l.accountId].分類 === '費用');
+  const inc = lines.some(l => l.side === '貸方' && m[l.accountId] && m[l.accountId].分類 === '収益');
+  const show = hasExp && !inc && !SAL.on && !(typeof IW !== 'undefined' && IW.on) && Number(ME && ME.build) >= 26;
+  box.classList.toggle('hidden', !show);
+  if (show) fixRefresh();
+  // 支払予定（今日より後の日付）
+  const d = document.getElementById('inDate').value, today = localToday(), note = document.getElementById('inPlanNote');
+  const plan = d && d > today && Number(ME && ME.build) >= 26;
+  note.classList.toggle('hidden', !plan);
+  if (plan) {
+    const n = (Number(d.slice(0, 4)) * 12 + Number(d.slice(5, 7))) - (Number(today.slice(0, 4)) * 12 + Number(today.slice(5, 7)));
+    note.innerHTML = `📅 <b>${esc(d.replace(/-/g, '/'))} の支払予定</b>として登録します。` + (n > 0 && hasExp
+      ? `来月以降の支払いなので、今月から${n}か月に分けて予算から積み立てます（投資予定額で預かり、支払日に積立から払います）。`
+      : hasExp ? '今月の支払いなので、今月の自由費・1日あたりの額から先に引きます。' : '') + '口座の残高には、その日が来てから入ります。';
+  }
+  if (!SUBMITTING) document.getElementById('inSubmit').textContent = EDIT ? '更新する' : plan ? '支払予定として登録' : '登録する';
+}
+document.getElementById('inFix').addEventListener('change', () => {
+  FIX_DIRTY = true;
+  const it = fixItem();
+  if (it) {                                   // 選んだ固定費の科目・支払元・予定額を入れる（入っていないところだけ）
+    if (!document.getElementById('inMemo').value) document.getElementById('inMemo').value = it.名称;
+    if (SM.on && SM.kind === '支出') {
+      if (smHas('smCat', it.勘定科目ID)) document.getElementById('smCat').value = it.勘定科目ID;
+      if (it.支払元ID && smHas('smAcc', it.支払元ID)) document.getElementById('smAcc').value = it.支払元ID;
+      if (!Number(document.getElementById('smAmt').value)) document.getElementById('smAmt').value = it.予定額;
+      LINES_TOUCHED = true; smWrite(true);
+    }
+  }
+  if (document.getElementById('inFix').value === '__new' && !document.getElementById('inFixName').value) document.getElementById('inFixName').value = document.getElementById('inMemo').value;
+  fixRefresh();
+});
+['inFixCyc', 'inFixCycX'].forEach(id => document.getElementById(id).addEventListener('input', () => { FIX_DIRTY = true; fixRefresh(); }));
+document.getElementById('inFixNext').addEventListener('input', () => { FIX_NEXT_TOUCHED = true; FIX_DIRTY = true; });
+document.getElementById('inFixUpd').addEventListener('change', () => { FIX_DIRTY = true; });
+document.getElementById('inDate').addEventListener('change', () => { if (!FIX_NEXT_TOUCHED) fixRefresh(); fixShowBox(); });
+/** 送るときの固定費の指定（変えていない編集では送らない＝そのまま） */
+function fixPayload(){
+  if (document.getElementById('inFixBox').classList.contains('hidden')) return EDIT && EDIT.entry.fixedId && FIX_DIRTY ? { fixed: null } : {};
+  const v = document.getElementById('inFix').value;
+  if (EDIT && !FIX_DIRTY) return {};
+  if (!v) return EDIT && EDIT.entry.fixedId ? { fixed: null } : {};
+  const next = document.getElementById('inFixNext').value;
+  if (v === '__new') {
+    const name = document.getElementById('inFixName').value.trim() || document.getElementById('inMemo').value.trim();
+    if (!name) throw new Error('固定費の名前を入れてください');
+    return { fixed: { create: { 名称: name, 周期: fixCycle(), 自動計上: document.getElementById('inFixAuto').checked }, next } };
+  }
+  return { fixed: { id: v, next, updateAmount: !document.getElementById('inFixUpdBox').classList.contains('hidden') && document.getElementById('inFixUpd').checked } };
+}
+function fixReset(){
+  FIX_NEXT_TOUCHED = false; FIX_DIRTY = false;
+  ['inFix', 'inFixName', 'inFixNext'].forEach(id => { document.getElementById(id).value = ''; });
+  document.getElementById('inFixCyc').value = '1'; document.getElementById('inFixAuto').checked = true; document.getElementById('inFixUpd').checked = false;
+}
+document.getElementById('view-lists').addEventListener('click', e => {
+  const b = e.target.closest('[data-fix-input]'); if (!b) return;
+  endEdit(); FIX_PRESET = Number(b.dataset.fixInput) || 1; showView('input');
+});
+async function applyFixPreset(){
+  if (!FIX_PRESET) return;
+  const n = FIX_PRESET; FIX_PRESET = 0;
+  await loadFixList();
+  if (SM.on && SM.kind !== '支出') smSetKind('支出');
+  checkBalance();
+  document.getElementById('inFix').value = '__new';
+  document.getElementById('inFixCyc').value = [1, 2, 3, 6, 12].indexOf(n) >= 0 ? String(n) : 'x';
+  if (document.getElementById('inFixCyc').value === 'x') document.getElementById('inFixCycX').value = n;
+  FIX_DIRTY = true; fixRefresh(); checkBalance();
+  document.getElementById('inFixBox').scrollIntoView({ block: 'center' });
+}
 
 // ---- 入力画面から割り勘（v1.25）：プロジェクトを選ぶ → Walica のような「かんたん入力／こだわり入力」 ----
 const IW = { on: false, projects: null, pid: '', d: null, tab: 'easy', equal: [], equalKey: '', seq: 0, timer: 0, clientId: '' };
@@ -4875,31 +5323,7 @@ async function loadSettingsView(){
     const show = v => v === '' || v === undefined || v === null ? '（未設定）' : v;
     document.getElementById('stNow').innerHTML = `いまの設定：貯蓄率 <b>${show(pct(st.貯蓄率))}%</b>／投資率 <b>${show(pct(st.投資率))}%</b>／期待利回り <b>${show(pct(st.期待利回り))}%</b>／集計開始月 <b>${esc(show(st.集計開始月))}</b>／開始前月の収入 <b>${st.開始前月の収入 === '' || st.開始前月の収入 === undefined ? '（未設定）' : yen(Number(st.開始前月の収入))}</b>`;
   });
-  await part('勘定科目', async () => {
-    accs = await ensureAccounts() || [];
-    document.getElementById('anAcc').innerHTML = accs.filter(a => a.分類 === '費用').map(a => `<option value="${a.勘定科目ID}">${esc(a.勘定科目名)}</option>`).join('');
-  });
-  await part('年払い固定費', async () => {
-    const ann = await rpc('getAnnualFixed', []) || [];
-    document.getElementById('annList').innerHTML = ann.map(a =>
-      `<div class="line row" style="justify-content:space-between;"><span>${esc(a.名称)}　${yen(a.年額)}／初回 ${a.初回支払月}／積立開始 ${a.積立開始月}／${esc(accName(a.勘定科目ID))}</span><button class="btn small outline" data-del-ann="${a.ID}">削除</button></div>`).join('') || '<div class="sub">未登録</div>';
-  });
-  await part('ローン', async () => {
-    const ln = await rpc('getLoans', []) || { loans: [] };
-    document.getElementById('loanList').innerHTML = ln.loans.map(L => {
-      const total = L.schedule.reduce((a, s) => a + (Number(s.返済額) || 0), 0);
-      return `<div class="line" data-loan-box="${esc(L.ローンID)}" data-principal="${L.借入額}"><div class="row" style="justify-content:space-between;"><b>${esc(L.名称)}</b><span class="sub">${esc(L.状態)}</span></div>
-       <div class="sub">${yen(L.借入額)}／${L.借入月}借入／${L.返済回数}回／年利${(L.年利*100).toFixed(2)}%</div>
-       <details><summary>返済表を編集（返済合計 ${yen(total)}）</summary>
-         ${L.schedule.map(s => `<div class="row" style="margin-top:6px;"><span style="flex:1;font-size:13px;">${s.回}回目　${s.対象月}</span><input type="number" class="ls-amt" data-n="${s.回}" value="${Number(s.返済額) || 0}" min="0" step="1" style="flex:1;"></div>`).join('')}
-         <div class="sub ls-sum" style="margin-top:8px;"></div>
-         <div class="row" style="margin-top:6px;"><button class="btn small" data-save-sched="${esc(L.ローンID)}">返済表を保存</button><span class="ok ls-msg"></span></div>
-         <div class="note">利息を含めた実際の返済額に直してもかまいません。変更は、その月の「投資予定額からの取り崩し」に反映されます。</div>
-       </details>
-       <button class="btn small outline" data-del-loan="${esc(L.ローンID)}" style="margin-top:8px;">ローンを削除</button></div>`;
-    }).join('') || '<div class="sub">未登録</div>';
-    document.querySelectorAll('[data-loan-box]').forEach(updateSchedSum);
-  });
+  await part('勘定科目', async () => { accs = await ensureAccounts() || []; });
   await part('割り勘の家計反映', async () => {
     const opt = (list, sel) => '<option value="">（選択してください）</option>' + list.map(a => `<option value="${esc(a.勘定科目ID)}"${a.勘定科目ID === sel ? ' selected' : ''}>${esc(a.勘定科目名)}</option>`).join('');
     document.getElementById('lgMe').value = st['割り勘_自分の名前'] || '';
@@ -4933,43 +5357,50 @@ document.getElementById('stSaveBtn').onclick = async () => {
     loadSettingsView();          // 「いまの設定」を保存後の値で出し直す
   } catch(e) { document.getElementById('stErr').textContent = e.message; }
 };
-document.getElementById('anAdd').onclick = async () => {
-  try {
-    await rpc('saveAnnualFixed', [{ 名称: document.getElementById('anName').value, 年額: Number(document.getElementById('anAmt').value),
-      初回支払月: document.getElementById('anFirst').value, 積立開始月: document.getElementById('anStart').value,
-      勘定科目ID: document.getElementById('anAcc').value }]);
-    ['anName','anAmt','anFirst','anStart'].forEach(i => document.getElementById(i).value = '');
-    loadSettingsView(); loadSummary();
-  } catch(e) { document.getElementById('stErr').textContent = e.message; }
-};
 document.getElementById('lnAdd').onclick = async () => {
   try {
     await rpc('saveLoan', [{ 名称: document.getElementById('lnName').value, 借入額: Number(document.getElementById('lnAmt').value),
       借入月: document.getElementById('lnMonth').value, 返済回数: Number(document.getElementById('lnN').value),
       年利: Number(document.getElementById('lnRate').value) / 100, 初回返済月: document.getElementById('lnFirst').value }]);
     ['lnName','lnAmt','lnMonth','lnN','lnRate','lnFirst'].forEach(i => document.getElementById(i).value = '');
-    loadSettingsView(); loadSummary();
-  } catch(e) { document.getElementById('stErr').textContent = e.message; }
+    loadFixed(); loadSummary();
+  } catch(e) { document.getElementById('lnErr').textContent = e.message; }
 };
-document.getElementById('view-settings').addEventListener('click', async (e) => {
-  const a = e.target.dataset.delAnn, l = e.target.dataset.delLoan;
-  if (!a && !l) return;
-  if (!confirm('削除しますか？')) return;
-  try { await rpc(a ? 'deleteAnnualFixed' : 'deleteLoan', [a || l]); loadSettingsView(); loadSummary(); }
-  catch(err) { document.getElementById('stErr').textContent = err.message; }
+document.getElementById('view-fixed').addEventListener('click', async (e) => {
+  const l = e.target.dataset && e.target.dataset.delLoan;
+  if (!l) return;
+  if (!confirm('このローンを削除しますか？')) return;
+  try { await rpc('deleteLoan', [l]); loadFixed(); loadSummary(); }
+  catch(err) { document.getElementById('lnErr').textContent = err.message; }
 });
 
+/** （v1.26）ローンの一覧（固定費タブ） */
+function renderLoans(ln){
+    document.getElementById('loanList').innerHTML = ln.loans.map(L => {
+      const total = L.schedule.reduce((a, s) => a + (Number(s.返済額) || 0), 0);
+      return `<div class="line" data-loan-box="${esc(L.ローンID)}" data-principal="${L.借入額}"><div class="row" style="justify-content:space-between;"><b>${esc(L.名称)}</b><span class="sub">${esc(L.状態)}</span></div>
+       <div class="sub">${yen(L.借入額)}／${L.借入月}借入／${L.返済回数}回／年利${(L.年利*100).toFixed(2)}%</div>
+       <details><summary>返済表を編集（返済合計 ${yen(total)}）</summary>
+         ${L.schedule.map(s => `<div class="row" style="margin-top:6px;"><span style="flex:1;font-size:13px;">${s.回}回目　${s.対象月}</span><input type="number" class="ls-amt" data-n="${s.回}" value="${Number(s.返済額) || 0}" min="0" step="1" style="flex:1;"></div>`).join('')}
+         <div class="sub ls-sum" style="margin-top:8px;"></div>
+         <div class="row" style="margin-top:6px;"><button class="btn small" data-save-sched="${esc(L.ローンID)}">返済表を保存</button><span class="ok ls-msg"></span></div>
+         <div class="note">利息を含めた実際の返済額に直してもかまいません。変更は、その月の「投資予定額からの取り崩し」に反映されます。</div>
+       </details>
+       <button class="btn small outline" data-del-loan="${esc(L.ローンID)}" style="margin-top:8px;">ローンを削除</button></div>`;
+    }).join('') || '<div class="sub">未登録</div>';
+    document.querySelectorAll('[data-loan-box]').forEach(updateSchedSum);
+}
 function updateSchedSum(box){
   const principal = Number(box.dataset.principal) || 0;
   const sum = Array.from(box.querySelectorAll('.ls-amt')).reduce((a, x) => a + (Number(x.value) || 0), 0);
   const diff = sum - principal;
   box.querySelector('.ls-sum').textContent = `返済合計 ${yen(sum)} ／ 借入額 ${yen(principal)}` + (diff === 0 ? '（一致）' : `（借入額との差 ${diff > 0 ? '+' : ''}${yen(diff)}）`);
 }
-document.getElementById('view-settings').addEventListener('input', (e) => {
+document.getElementById('view-fixed').addEventListener('input', (e) => {
   if (e.target.classList.contains('ls-amt')) updateSchedSum(e.target.closest('[data-loan-box]'));
 });
-document.getElementById('view-settings').addEventListener('click', async (e) => {
-  const id = e.target.dataset.saveSched; if (!id) return;
+document.getElementById('view-fixed').addEventListener('click', async (e) => {
+  const id = e.target.dataset && e.target.dataset.saveSched; if (!id) return;
   const box = e.target.closest('[data-loan-box]');
   const msg = box.querySelector('.ls-msg'); msg.textContent = '';
   try {
@@ -4977,7 +5408,7 @@ document.getElementById('view-settings').addEventListener('click', async (e) => 
     await rpc('saveLoanSchedule', [id, items]);
     msg.textContent = '保存しました';
     loadSummary();
-  } catch(err) { document.getElementById('stErr').textContent = err.message; }
+  } catch(err) { document.getElementById('lnErr').textContent = err.message; }
 });
 
 // ---- 設定：割り勘の家計反映／他アプリ連携／アーカイブ ----
