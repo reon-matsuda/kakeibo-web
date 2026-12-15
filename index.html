@@ -20,6 +20,22 @@
   .card{background:var(--card);border-radius:12px;padding:16px;margin:0 16px 16px;box-shadow:0 1px 3px rgba(0,0,0,.08);}
   label{display:block;font-size:12px;color:var(--sub);margin:12px 0 4px;}
   /* v1.25：入力画面でその場で科目・口座を作る */
+  /* v1.25：よくある質問 */
+  .faq{border:1px solid var(--line);border-radius:10px;margin-top:8px;background:#fff;}
+  .faq>summary{cursor:pointer;padding:12px 14px;font-weight:700;font-size:14px;list-style:none;display:flex;gap:8px;}
+  .faq>summary::-webkit-details-marker{display:none;}
+  .faq>summary::before{content:'Q';color:var(--accent);font-weight:800;}
+  .faq[open]>summary{border-bottom:1px solid var(--line);}
+  .faq-a{padding:10px 14px 14px;font-size:13px;line-height:1.8;}
+  .faq-a h4{font-size:13px;margin:10px 0 2px;}
+  .faq-a ul,.faq-a ol{margin:4px 0;padding-left:20px;}
+  .faq-a .warn{background:#fff8e1;border:1px solid #ffe082;border-radius:8px;padding:6px 10px;margin-top:8px;}
+  .faq-a table{border-collapse:collapse;margin:6px 0;font-size:12px;}
+  .faq-a td,.faq-a th{border:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:top;}
+  .faq-cat{font-size:12px;color:var(--sub);font-weight:700;margin:16px 0 0;}
+  .faq-inline{margin-top:6px;font-size:12px;}
+  .faq-inline>summary{cursor:pointer;color:var(--accent);}
+  .faq-inline .faq-a{padding:6px 0 0;}
   .labrow{display:flex;align-items:center;gap:8px;margin:12px 0 4px;}
   .labrow label{margin:0;}
   .newpill{border:none;background:#eef1f4;color:var(--sub);font-size:11px;font-weight:700;border-radius:6px;padding:2px 7px;cursor:pointer;white-space:nowrap;}
@@ -533,6 +549,7 @@
       <button type="button" class="sc" data-go="wish"><i>🎁</i>ほしいもの</button>
       <button type="button" class="sc" data-go="tax"><i>🧾</i>税金</button>
       <button type="button" class="sc" data-go="warikan"><i>👥</i>割り勘</button>
+      <button type="button" class="sc" data-go="faq"><i>❓</i>よくある質問</button>
     </div>
   </div>
   <div class="card hidden" id="wishHome">
@@ -623,6 +640,11 @@
 </div>
 
 <!-- ほしいものリスト（v1.22） -->
+<div id="view-faq" class="card hidden">
+  <div class="row" style="justify-content:space-between;"><strong>よくある質問</strong><button class="btn small outline" id="faqBack">← 戻る</button></div>
+  <input type="search" id="faqQ" placeholder="ことばで探す（例：家計に数える、副業、天引き）" autocomplete="off" style="margin-top:10px;">
+  <div id="faqList" style="margin-top:8px;"></div>
+</div>
 <div id="view-wish" class="hidden">
   <div class="card">
     <div class="row" style="justify-content:space-between;"><strong>ほしいものリスト</strong><button class="btn small outline" id="wsBack">← 戻る</button></div>
@@ -832,6 +854,7 @@
   </div>
   <button class="btn outline" id="openWish" style="margin-top:12px;width:100%;">ほしいものリスト</button>
   <button class="btn outline" id="openTax" style="margin-top:8px;width:100%;">税金の見込み（副業・ふるさと納税・保険などの控除）</button>
+  <button class="btn outline" id="openFaq" style="margin-top:8px;width:100%;">❓ よくある質問（使い方・設定の意味）</button>
   <hr style="border:0;border-top:1px solid var(--line);margin:18px 0;">
   <strong>アプリのアイコン</strong>
   <div class="sub" style="margin-top:4px;line-height:1.7;">スマホの「ホーム画面に追加」や、PCで「アプリとしてインストール」したときのアイコンです。好きな画像を選べます。</div>
@@ -1071,10 +1094,11 @@ document.getElementById('gateGo').onclick = () => {
 if (getKey()) { showApp(); }
 
 // ---- 画面の切り替え（v1.8） ----
-const VIEWS = ['summary', 'input', 'lists', 'accounts', 'warikan', 'settings', 'tax', 'nws', 'wish', 'pie', 'assets'];
+const VIEWS = ['summary', 'input', 'lists', 'accounts', 'warikan', 'settings', 'tax', 'nws', 'wish', 'pie', 'assets', 'faq'];
 let INPUT_FROM = 'summary';
 function showView(v, opt){
   if (v === 'input') { const cur = VIEWS.find(t => !document.getElementById('view-' + t).classList.contains('hidden')); if (cur && cur !== 'input') INPUT_FROM = cur; }
+  if (v === 'faq') { const cur = VIEWS.find(t => !document.getElementById('view-' + t).classList.contains('hidden')); if (cur && cur !== 'faq' && cur !== 'input') FAQ_FROM = cur; else if (cur === 'input') FAQ_FROM = 'summary'; }
   VIEWS.forEach(t => document.getElementById('view-' + t).classList.toggle('hidden', t !== v));
   document.querySelectorAll('#tabbar button').forEach(b => b.classList.toggle('active', b.dataset.tab === v));
   document.getElementById('fab').classList.toggle('hidden', !(v === 'summary' || v === 'lists' || v === 'accounts'));
@@ -1090,6 +1114,7 @@ function showView(v, opt){
   if (v === 'wish') { wishForm(null); openWish(); }
   if (v === 'pie') openPie();
   if (v === 'assets') openAssets();
+  if (v === 'faq') openFaq(opt && opt.open);
 }
 document.getElementById('tabbar').addEventListener('click', (e) => {
   const btn = e.target.closest('button[data-tab]');
@@ -1103,6 +1128,7 @@ document.getElementById('fab').onclick = () => {
 };
 document.getElementById('openTax').onclick = () => showView('tax');
 document.getElementById('openWish').onclick = () => showView('wish');
+document.getElementById('openFaq').onclick = () => showView('faq');
 document.getElementById('view-settings').addEventListener('click', e => {
   const b = e.target.closest('[data-open-list]'); if (b) showView('lists', { kind: b.dataset.openList });
 });
@@ -1449,6 +1475,7 @@ function openAccountForm0(a, preset){
     <div id="afInitBox" class="${pl ? 'hidden' : ''}"><label>初期残高（使い始めの日の残高。カードは使った額をプラスで）</label><input id="afInit" type="number" inputmode="numeric" value="${Number(v.初期残高) || 0}"></div>
     <label class="opt" style="margin-top:12px;"><input type="checkbox" class="chk" id="afHH"${v.家計反映対象 ? ' checked' : ''}>家計（今月の残り）に数える</label>
     <div class="note" style="margin-top:4px;">収入・支出の科目はオン、銀行・現金・カード・立替金はオフにします。</div>
+    <details class="faq-inline"><summary>？ 外すのはどんなとき（よくある質問）</summary><div data-faq="hh"></div></details>
     <div id="afInvBox" class="${v.分類 === '資産' ? '' : 'hidden'}"><label class="opt" style="margin-top:10px;"><input type="checkbox" class="chk" id="afInv"${v.投資フラグ ? ' checked' : ''}>投資先（NISAなど。ここへの入金を「実際の投資額」に数える）</label></div>
     <div class="row" style="margin-top:14px;"><button class="btn" id="afSave" data-id="${esc(a ? a.勘定科目ID : '')}">保存</button>${a ? `<button class="btn outline" id="afDel" data-id="${esc(a.勘定科目ID)}">削除</button>` : ''}</div>
     <div id="afMsg" class="err"></div>
@@ -3709,6 +3736,63 @@ document.getElementById('inSuggest').addEventListener('click', e => {
 // 自分で科目・借方貸方を選んだら、それ以降は予想しない
 document.getElementById('inLines').addEventListener('change', e => { if (e.isTrusted && e.target.matches('.ln-account,.ln-side')) { LINES_TOUCHED = true; document.getElementById('inSuggest').classList.add('hidden'); } });
 function resetSuggest(){ LINES_TOUCHED = false; SUGG.undo = null; SUGG.appliedKey = ''; SUGG.list = null; SUGG.loading = null; document.getElementById('inSuggest').classList.add('hidden'); }
+
+// ---- よくある質問（v1.25）：1か所に書いて、画面の中の「？」からも同じ説明を出す ----
+const FAQ = [
+  { id: 'hh', cat: '科目・口座の設定', q: '「家計（今月の残り）に数える」は何？ ✓はデフォルトのままでいい？ 外すのはどんなとき？', k: '家計に数える 家計反映対象 チェック 予算 自由費 外す',
+    a: `<p><b>収入（収益）と支出（費用）の科目は✓のままで大丈夫です。</b>分類を「収益」「費用」にして作ると自動で✓が入り、口座（資産・負債）は最初から✓なしです。</p>
+      <h4>✓の意味</h4>
+      <p>この科目のお金の動きを、<b>毎月の予算（自由費の計算）に入れるかどうか</b>です。</p>
+      <ul><li>収入に✓ → <b>翌月の予算の元</b>に入る（種別が「副業収入」なら副業収入として数える）</li>
+      <li>支出に✓ → 今月使ったお金として<b>自由費から引かれる</b></li></ul>
+      <p>税金の計算と収支の内訳・月次推移のグラフは、✓に関係なく全部数えます。✓が変えるのは「今月あといくら使えるか」の計算だけです。</p>
+      <h4>外す場面</h4>
+      <ol><li><b>予算とは別のお財布で回しているお金</b>：副業の売上と経費を事業用の口座だけで回していて、生活費の自由費と混ぜたくないとき。<b>売上と経費の両方</b>を外します（片方だけ外すと、収入は数えないのに経費だけ自由費から引かれる、などのずれが出ます）。</li>
+      <li><b>予算に入れたくない臨時の収入</b>：お祝い金・保険金・メルカリの売上など、「使える額」を増やさずに貯金扱いにしたいもの。</li>
+      <li><b>あとで戻ってくる立て替え</b>：ただしこれは、費用ではなく「立替金（資産）」や人の口座で入れるのが本来の形です。外すより入れ方を直すのがおすすめです。</li></ol>
+      <div class="warn">⚠ <b>天引きのある収入（給与・源泉徴収のある報酬）の科目は外さないでください。</b>✓のある収入が入った伝票だけを「給与の伝票」として扱い、その中の所得税などを「天引き」として数えます。外すと、引かれた所得税が<b>使ったお金（変動費）</b>として自由費から引かれてしまいます。</div>` },
+  { id: 'side', cat: '入力のしかた', q: '副業のお金は「給与明細」と「報酬の明細」のどちらで入れる？', k: '副業 給与 報酬 業務委託 源泉徴収 乙欄 10.21% 明細 確定申告',
+    a: `<p>相手との契約の形で決まります。もらう書類の名前を見るのが早いです。</p>
+      <table><tr><th>書類</th><th>契約</th><th>入れ方</th></tr>
+      <tr><td>給与明細（年末に源泉徴収票が届く）</td><td>雇われている（アルバイトなど）</td><td>「給与明細から入力」</td></tr>
+      <tr><td>支払明細・支払通知書／請求書を出して振り込まれる</td><td>業務委託</td><td>「報酬の明細」</td></tr></table>
+      <p>業務委託なのに給与で入れると、税金の計算で「給与所得」に入ってしまいます。本当は「事業・雑所得」で経費を引いて確定申告する収入なので、税金の見込みがずれます。</p>
+      <h4>引かれる所得税の目安（明細の額があれば、そちらを入れる）</h4>
+      <ul><li>2か所目の給与（乙欄）：月88,000円未満なら <b>3.063%</b>（例：33,000円 → 約1,010円）</li>
+      <li>業務委託の報酬：<b>10.21%</b>（100万円を超えた部分は20.42%）。報酬の明細の「10.21%で計算」ボタンで出せます</li></ul>
+      <h4>入れ方</h4>
+      <p><b>給与のとき</b>：本業と同じ「給与収入」を選ぶと本業と一緒に集計されます。分けて見たいなら、口座タブの「科目を追加」で<b>給与（〇〇）</b>を作ります（分類：収益、税区分：給与（源泉徴収あり）、種別：副業収入）。</p>
+      <p><b>報酬のとき</b>：「収入」タブで、項目の「＋新規」から<b>〇〇報酬</b>を作ります（分類：収益、税区分：事業・雑所得、種別：副業収入、事業区分：事業用）。黄色い欄の「引かれている → 報酬の明細で入れる」から、報酬の額と所得税を入れます。</p>
+      <p>どちらの科目も「家計に数える」は✓のままにします。</p>` },
+  { id: 'excl', cat: '入力のしかた', q: '「家計に数える」と伝票の「計算対象外」はどう違う？', k: '計算対象外 オフ 残高調整 家計に数える 違い',
+    a: `<ul><li><b>家計に数える</b>：<b>科目</b>ごとの設定。その科目のお金を<b>予算（自由費）の計算にだけ</b>入れるかどうか。税金・グラフには数えます。</li>
+      <li><b>計算対象外</b>：<b>伝票1件</b>ごとの設定。その伝票を<b>予算・収支・税金のすべて</b>から外します。口座の残高には反映されます。</li></ul>
+      <p>残高を合わせるための調整や、二重に入れてしまった伝票の扱いなど、「この1件だけ数えたくない」ときは計算対象外を使います。</p>` },
+  { id: 'newacc', cat: '入力のしかた', q: '入力の途中で、まだ無い口座・科目を使いたい', k: '新規 追加 口座 科目 作る 入力画面',
+    a: `<ul><li>かんたん入力：「項目」「支払い元（入金先）」の見出しの横の<b>「＋新規」</b>を押します。</li>
+      <li>🔍で探して見つからないとき：<b>「＋『入れた名前』を新しく作る」</b>を押します（こだわり入力の明細でも使えます）。</li></ul>
+      <p>分類は開いた場所に合わせて入っています（支払い元なら資産、支出の項目なら費用、収入の項目なら収益）。保存すると、その欄で新しい科目が選ばれた状態に戻ります。入力中の金額やメモは消えません。</p>` },
+  { id: 'wkperson', cat: '割り勘', q: '割り勘のメンバーに、口座がある人が出てこない', k: '割り勘 メンバー 人の口座 貸し借り 出てこない あやか',
+    a: `<p>割り勘のメンバーに出るのは、グループが<b>「貸し借り（人）」</b>の口座だけです。ほかのグループに入っている口座は、名前で検索すると「今は〇〇の口座。選ぶと人の口座にして使います」と出ます。選ぶと、グループだけを「貸し借り（人）」に変えてメンバーに入れます（残高や記録はそのままです）。</p>` },
+];
+function faqHtml(f, open){ return `<details class="faq" data-faq-id="${f.id}"${open ? ' open' : ''}><summary>${esc(f.q)}</summary><div class="faq-a">${f.a}</div></details>`; }
+function renderFaq(q){
+  const L = FAQ.filter(f => !q || matchWords(nameKey(f.q + ' ' + f.k + ' ' + f.a.replace(/<[^>]+>/g, '')).toLowerCase(), q));
+  let cat = '', h = '';
+  L.forEach(f => { if (f.cat !== cat) { cat = f.cat; h += `<div class="faq-cat">${esc(cat)}</div>`; } h += faqHtml(f, !!q && L.length <= 2); });
+  document.getElementById('faqList').innerHTML = h || '<div class="sub">見つかりません</div>';
+}
+let FAQ_FROM = 'summary';
+function openFaq(openId){
+  const cur = VIEWS.find(t => t !== 'faq' && !document.getElementById('view-' + t).classList.contains('hidden'));
+  document.getElementById('faqQ').value = ''; renderFaq('');
+  if (openId) { const d = document.querySelector('[data-faq-id="' + openId + '"]'); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'start' }), 50); } }
+}
+document.getElementById('faqQ').addEventListener('input', e => renderFaq(e.target.value));
+document.getElementById('faqBack').onclick = () => showView(FAQ_FROM === 'faq' ? 'summary' : FAQ_FROM);
+/** 画面の中に置いた data-faq="id" に、同じ説明を入れる（口座のフォームなど、あとから作られる所も） */
+function fillFaqInline(root){ (root || document).querySelectorAll('[data-faq]').forEach(el => { const f = FAQ.find(x => x.id === el.dataset.faq); if (f && !el.innerHTML) el.innerHTML = `<div class="faq-a">${f.a}</div>`; }); }
+document.addEventListener('toggle', e => { if (e.target.classList && e.target.classList.contains('faq-inline') && e.target.open) fillFaqInline(e.target); }, true);
 
 // ---- その場で科目・口座を作る（v1.25） ----
 /** どこから開いたかで、分類などの初期値を決める（フォームで変えられる） */
