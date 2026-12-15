@@ -1402,7 +1402,8 @@ document.getElementById('sheet').addEventListener('click', async e => {
         var saved = await rpc('saveAccount', [{ 勘定科目ID: t.dataset.id || '', 勘定科目名: document.getElementById('afName').value.trim(),
           分類: document.getElementById('afCls').value, 種別: document.getElementById('afType').value, 事業区分: document.getElementById('afSeg').value,
           初期残高: document.getElementById('afInit').value === '' ? 0 : Number(document.getElementById('afInit').value),
-          家計反映対象: document.getElementById('afHH').checked, 投資フラグ: document.getElementById('afInv').checked,
+          家計反映対象: ['収益', '費用'].indexOf(document.getElementById('afCls').value) >= 0 && document.getElementById('afHH').checked,   // 口座（資産・負債・純資産）では意味がないので常にオフ
+          投資フラグ: document.getElementById('afCls').value === '資産' && document.getElementById('afInv').checked,
           グループ: !document.getElementById('afGrpBox').classList.contains('hidden') ? document.getElementById('afGrp').value : !document.getElementById('afBigBox').classList.contains('hidden') ? document.getElementById('afBig').value.trim() : '',
           税区分: document.getElementById('afTaxBox').classList.contains('hidden') ? '' : document.getElementById('afTax').value,
           税の項目: document.getElementById('afTiBox').classList.contains('hidden') ? '' : document.getElementById('afTi').value,
@@ -1424,6 +1425,7 @@ document.getElementById('sheet').addEventListener('change', e => {
   document.getElementById('afInvBox').classList.toggle('hidden', c !== '資産');
   document.getElementById('afInitBox').classList.toggle('hidden', pl);
   document.getElementById('afHH').checked = pl;       // 収益・費用は家計に数える／口座は数えない が基本
+  document.getElementById('afHHBox').classList.toggle('hidden', !pl);   // （v1.25）口座には「家計に数える」を出さない
   if (!pl) document.getElementById('afType').value = '';
   document.getElementById('afTaxBox').classList.toggle('hidden', c !== '収益');
   document.getElementById('afTiBox').classList.toggle('hidden', !(c === '費用' || c === '資産'));
@@ -1473,9 +1475,11 @@ function openAccountForm0(a, preset){
     <label>事業区分</label><select id="afSeg">${opt([['家計', '家計（生活のお金）'], ['副業', '事業用（個人事業・業務委託の売上と経費）'], ['共通', '共通（両方で使う口座など）']], v.事業区分 || '家計')}</select>
     <div class="note" id="afSegNote" style="margin-top:4px;"></div><div id="afWarn"></div>
     <div id="afInitBox" class="${pl ? 'hidden' : ''}"><label>初期残高（使い始めの日の残高。カードは使った額をプラスで）</label><input id="afInit" type="number" inputmode="numeric" value="${Number(v.初期残高) || 0}"></div>
+    <div id="afHHBox" class="${pl ? '' : 'hidden'}">
     <label class="opt" style="margin-top:12px;"><input type="checkbox" class="chk" id="afHH"${v.家計反映対象 ? ' checked' : ''}>家計（今月の残り）に数える</label>
-    <div class="note" style="margin-top:4px;">収入・支出の科目はオン、銀行・現金・カード・立替金はオフにします。</div>
+    <div class="note" style="margin-top:4px;">ふつうはオンのままにします（収入は翌月の予算に入り、支出は自由費から引かれます）。</div>
     <details class="faq-inline"><summary>？ 外すのはどんなとき（よくある質問）</summary><div data-faq="hh"></div></details>
+    </div>
     <div id="afInvBox" class="${v.分類 === '資産' ? '' : 'hidden'}"><label class="opt" style="margin-top:10px;"><input type="checkbox" class="chk" id="afInv"${v.投資フラグ ? ' checked' : ''}>投資先（NISAなど。ここへの入金を「実際の投資額」に数える）</label></div>
     <div class="row" style="margin-top:14px;"><button class="btn" id="afSave" data-id="${esc(a ? a.勘定科目ID : '')}">保存</button>${a ? `<button class="btn outline" id="afDel" data-id="${esc(a.勘定科目ID)}">削除</button>` : ''}</div>
     <div id="afMsg" class="err"></div>
@@ -1706,7 +1710,7 @@ function renderListsBody(){
   if (LS.kind === 'accounts') {
     rows = M.accounts.filter(a => qHit(terms, [a.勘定科目名, a.分類, a.種別, a.事業区分, a.投資フラグ === true || String(a.投資フラグ).toUpperCase() === 'TRUE' ? '投資' : ''])).map(a => `<div class="line" data-macc="${esc(a.勘定科目ID)}" style="cursor:pointer;">
       <div class="row" style="justify-content:space-between;"><b>${esc(a.勘定科目名)}</b><span>${a.分類 ? '<span class="pill">' + esc(a.分類) + '</span>' : ''} ${a.種別 ? '<span class="pill">' + esc(a.種別) + '</span>' : ''}</span></div>
-      <div class="sub">${a.グループ ? esc(a.グループ) + '／' : ''}事業区分 ${esc(a.事業区分 || '－')}／初期残高 ${yen(a.初期残高)}／家計反映 ${yesNo(a.家計反映対象)}／投資 ${yesNo(a.投資フラグ)}</div></div>`);
+      <div class="sub">${a.グループ ? esc(a.グループ) + '／' : ''}事業区分 ${esc(a.事業区分 || '－')}／初期残高 ${yen(a.初期残高)}${a.分類 === '収益' || a.分類 === '費用' ? '／家計反映 ' + yesNo(a.家計反映対象) : ''}${a.分類 === '資産' ? '／投資 ' + yesNo(a.投資フラグ) : ''}</div></div>`);
   } else if (LS.kind === 'annual') {
     rows = M.annual.filter(a => qHit(terms, [a.名称, a.勘定科目名, a.初回支払月, a.積立開始月, a.支払月 + '月', a.年額])).map(a => `<div class="line">
       <div class="row" style="justify-content:space-between;"><b>${esc(a.名称)}</b><b>${yen(a.年額)}</b></div>
@@ -3740,7 +3744,8 @@ function resetSuggest(){ LINES_TOUCHED = false; SUGG.undo = null; SUGG.appliedKe
 // ---- よくある質問（v1.25）：1か所に書いて、画面の中の「？」からも同じ説明を出す ----
 const FAQ = [
   { id: 'hh', cat: '科目・口座の設定', q: '「家計（今月の残り）に数える」は何？ ✓はデフォルトのままでいい？ 外すのはどんなとき？', k: '家計に数える 家計反映対象 チェック 予算 自由費 外す',
-    a: `<p><b>収入（収益）と支出（費用）の科目は✓のままで大丈夫です。</b>分類を「収益」「費用」にして作ると自動で✓が入り、口座（資産・負債）は最初から✓なしです。</p>
+    a: `<p><b>収入（収益）と支出（費用）の科目は✓のままで大丈夫です。</b>分類を「収益」「費用」にして作ると自動で✓が入ります。</p>
+      <p>この設定は<b>収益・費用の科目だけ</b>にあります。口座（銀行・現金・カード・人・立替金などの資産・負債）は、お金が「どこにあるか」を表すだけで、使った・入ったの計算には関係しないので、項目自体を出していません（口座で意味があるのは「投資先」のチェックです）。</p>
       <h4>✓の意味</h4>
       <p>この科目のお金の動きを、<b>毎月の予算（自由費の計算）に入れるかどうか</b>です。</p>
       <ul><li>収入に✓ → <b>翌月の予算の元</b>に入る（種別が「副業収入」なら副業収入として数える）</li>
